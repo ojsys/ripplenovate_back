@@ -161,6 +161,10 @@ def _mark_paid(payment, raw):
         # delivery; there's nobody to assign, so waiting at Paid only stalls it.
         started = engagements.start_if_staffed(project)
         notifications.notify_payment_received(project, started=started)
+        # Paying clears the "unpaid month" block, so the next month may now be
+        # due. Raise it here rather than waiting for the daily job.
+        if project.engagement_id:
+            engagements.catch_up(project.engagement)
     return payment
 
 

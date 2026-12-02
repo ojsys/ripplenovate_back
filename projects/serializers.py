@@ -382,6 +382,11 @@ class ProjectDetailSerializer(ProjectListSerializer):
     # so there's one place the rule lives.
     feedback = serializers.SerializerMethodField()
     can_leave_feedback = serializers.SerializerMethodField()
+    # Whether the reader may pay this project's invoice, and whether they may
+    # approve or send back the work. Anyone at the buying company can open a
+    # project, so the page can't decide these from the role alone.
+    can_pay = serializers.SerializerMethodField()
+    can_sign_off = serializers.SerializerMethodField()
 
     class Meta(ProjectListSerializer.Meta):
         fields = ProjectListSerializer.Meta.fields + [
@@ -394,8 +399,21 @@ class ProjectDetailSerializer(ProjectListSerializer):
             "lead", "lead_name",
             "collected_usd", "refunded_usd", "refundable_usd", "free_refund_usd",
             "change_orders", "change_orders_usd", "contract_usd",
-            "feedback", "can_leave_feedback",
+            "feedback", "can_leave_feedback", "can_pay", "can_sign_off",
         ]
+
+    def get_can_pay(self, obj):
+        from .access import can_pay
+
+        viewer = self._viewer()
+        return bool(viewer and viewer.is_authenticated and can_pay(viewer, obj))
+
+    def get_can_sign_off(self, obj):
+        from .access import can_sign_off
+
+        viewer = self._viewer()
+        return bool(viewer and viewer.is_authenticated
+                    and can_sign_off(viewer, obj))
 
     def _viewer(self):
         request = self.context.get("request")

@@ -19,6 +19,7 @@ from rest_framework.response import Response
 
 from . import notifications
 from .access import (
+    can_sign_off,
     can_access_project,
     is_project_expert,
     leads_project,
@@ -713,8 +714,11 @@ class ProjectViewSet(mixins.ListModelMixin,
         action, with its own decision).
         """
         project = self.get_object()
+        # Anyone at the buying company who can see the work, not only the
+        # person named on the project: a retainer month is billed to whoever
+        # the lead picked at setup, which is often not who reviews the work.
         is_client = (request.user.role == Role.CLIENT
-                     and project.client_id == request.user.id)
+                     and can_sign_off(request.user, project))
         if not (is_client or request.user.is_superuser):
             raise PermissionDenied("Only the client can ask for changes.")
         if project.stage != Stage.REVIEW:
@@ -783,6 +787,11 @@ class ProjectViewSet(mixins.ListModelMixin,
         log_activity(project, actor, text)
         notifications.notify_project_completed(project, completed_by_client=by_client)
         credit_earnings(project)
+        if project.engagement_id:
+            # A retainer month just closed: line up the next one if it's due.
+            from . import engagements as service
+
+            service.catch_up(project.engagement)
         return self._detail(project)
 
     @action(detail=True, methods=["post"])
@@ -801,7 +810,7 @@ class ProjectViewSet(mixins.ListModelMixin,
         """
         project = self.get_object()
         is_client = (request.user.role == Role.CLIENT
-                     and project.client_id == request.user.id)
+                     and can_sign_off(request.user, project))
         if not (is_client or self._is_lead()):
             raise PermissionDenied("Only the client or a delivery lead can complete this.")
         if project.stage != Stage.REVIEW:
@@ -898,7 +907,7 @@ class ProjectViewSet(mixins.ListModelMixin,
             )
 
         is_client = (request.user.role == Role.CLIENT
-                     and project.client_id == request.user.id)
+                     and can_sign_off(request.user, project))
         reason = (request.data.get("reason") or "").strip()
         if not reason:
             raise ValidationError("Say why this project is being cancelled.")
@@ -1824,6 +1833,12 @@ def engagements(request):
     not self-served.
     """
     if request.method == "GET":
+        from . import engagements as service
+
+        # Raise any month that has come due before showing the list, so a
+        # retainer keeps billing even where the daily job was never set up.
+        service.catch_up_all(_visible_engagements(request.user)
+                             .filter(status=Engagement.Status.ACTIVE))
         return Response(EngagementSerializer(
             _visible_engagements(request.user), many=True).data)
 
@@ -1844,6 +1859,15 @@ def engagements(request):
             "to one."
         )
     engagement = serializer.save(lead=request.user, organisation=seat.organisation)
+    # The first month is raised straight away. Waiting for the scheduler (or
+    # for the lead to find the "raise" button) left a brand-new retainer with
+    # nothing for the client to pay and nothing for anyone to work on.
+    from . import engagements as service
+
+    first = service.generate_cycle(engagement)
+    if first:
+        service._announce(first)
+    engagement.refresh_from_db()
     return Response(EngagementSerializer(engagement).data,
                     status=status.HTTP_201_CREATED)
 
@@ -1858,6 +1882,10 @@ def engagement_detail(request, engagement_id):
                         status=status.HTTP_404_NOT_FOUND)
 
     if request.method == "GET":
+        from . import engagements as service
+
+        if service.catch_up(engagement):
+            engagement = _visible_engagements(request.user).get(id=engagement.id)
         return Response(EngagementSerializer(engagement).data)
 
     runs_it = (request.user.is_superuser
@@ -1961,7 +1989,9 @@ def request_lead_change(request, pk):
     if not project:
         return Response({"detail": "Project not found."},
                         status=status.HTTP_404_NOT_FOUND)
-    if project.client_id != request.user.id and not request.user.is_superuser:
+    if not (request.user.is_superuser
+            or (request.user.role == Role.CLIENT
+                and can_sign_off(request.user, project))):
         raise PermissionDenied("Only the client can ask for a different lead.")
     if project.stage in Project.CLOSED_STAGES:
         raise ValidationError("This project has finished.")

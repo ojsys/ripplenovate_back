@@ -14,7 +14,7 @@ from rest_framework.response import Response
 
 from accounts import impersonation
 from accounts.models import SiteSettings
-from projects.access import can_access_project
+from projects.access import can_access_project, can_pay
 from projects.models import Project
 
 from . import earnings as earnings_service
@@ -42,7 +42,7 @@ def initialize_payment(request, pk):
     project = Project.objects.filter(pk=pk).first()
     if not project:
         return Response({"detail": "Project not found."}, status=status.HTTP_404_NOT_FOUND)
-    if project.client_id != request.user.id:
+    if not can_pay(request.user, project):
         raise PermissionDenied("Only the project's client can pay this invoice.")
     if project.stage != Project.Stage.QUOTED:
         return Response(
@@ -75,7 +75,7 @@ def initialize_change_order_payment(request, pk):
     if not order:
         return Response({"detail": "Change order not found."},
                         status=status.HTTP_404_NOT_FOUND)
-    if order.project.client_id != request.user.id:
+    if not can_pay(request.user, order.project):
         raise PermissionDenied("Only the project's client can pay for this.")
     if not order.is_payable:
         return Response(

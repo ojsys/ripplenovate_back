@@ -309,7 +309,9 @@ class CyclePayoutTests(EngagementTestBase):
     def test_each_month_is_paid_separately(self):
         e = self.engagement(amount="1000")
         for period in (date(2026, 3, 1), date(2026, 4, 1)):
-            self._complete(service.generate_cycle(e, period))
+            # Closing March raises April on its own now; use it if it's there.
+            self._complete(service.generate_cycle(e, period)
+                           or e.cycles.get(period_start=period))
         rows = Earning.objects.filter(
             user=self.va, kind=Earning.Kind.EXPERT)
         self.assertEqual(rows.count(), 2)
@@ -738,7 +740,8 @@ class CycleWorkflowTests(EngagementTestBase):
                                 status=status)
         Task.objects.create(project=first, title="Nobody's", status=Task.Status.TODO)
         data = as_user(self.lead).get(f"/api/engagements/{e.id}").data
-        month = data["cycles"][0]
+        # Opening the page may raise the next month, which then lists first.
+        month = next(c for c in data["cycles"] if c["id"] == first.id)
         self.assertEqual(month["task_summary"], {
             "total": 5, "todo": 2, "submitted": 1, "changes": 1,
             "approved": 1, "unassigned": 1})
@@ -790,3 +793,183 @@ class CycleWorkflowTests(EngagementTestBase):
         self.assertEqual(e.lead, self.other_lead)
         nxt = service.generate_cycle(e, date(2026, 4, 1))
         self.assertEqual(nxt.lead, self.other_lead)
+
+
+class CompanyCanRunTheRetainerTests(EngagementTestBase):
+    """A retainer month is billed to the one client the lead picked at setup,
+    but the whole buying company can see it. Paying and signing off used to be
+    locked to that one person, so a colleague or the finance contact got a Pay
+    or Approve button that the server refused, and the month stalled."""
+
+    def setUp(self):
+        super().setUp()
+        from accounts.models import OrganisationMember
+
+        self.colleague = User.objects.create_user(
+            "encolleague@acme.io", "x", role=User.Role.CLIENT)
+        OrganisationMember.objects.create(
+            organisation=self.org, user=self.colleague, role="member")
+        self.finance = User.objects.create_user(
+            "enfinance@acme.io", "x", role=User.Role.CLIENT)
+        OrganisationMember.objects.create(
+            organisation=self.org, user=self.finance, role="billing")
+        self.stranger = User.objects.create_user(
+            "enstranger@other.io", "x", role=User.Role.CLIENT)
+        self.cycle = service.generate_cycle(self.engagement(), date(2026, 3, 1))
+
+    def _initialize(self, user):
+        from unittest.mock import patch
+
+        with patch("payments.gateways.initialize", return_value={"ok": True}):
+            return as_user(user).post(
+                f"/api/projects/{self.cycle.id}/pay/initialize")
+
+    def _to_review(self):
+        self.cycle.experts.add(self.va)
+        self.cycle.expert = self.va
+        self.cycle.stage = Project.Stage.REVIEW
+        self.cycle.save(update_fields=["expert", "stage"])
+
+    def test_a_colleague_can_pay_the_month(self):
+        self.assertEqual(self._initialize(self.colleague).status_code, 200)
+
+    def test_the_finance_contact_can_pay_the_month(self):
+        self.assertEqual(self._initialize(self.finance).status_code, 200)
+
+    def test_another_company_cannot_pay_it(self):
+        self.assertEqual(self._initialize(self.stranger).status_code, 403)
+
+    def test_a_colleague_can_approve_the_month(self):
+        self._to_review()
+        resp = as_user(self.colleague).post(
+            f"/api/projects/{self.cycle.id}/approve")
+        self.assertEqual(resp.status_code, 200, resp.data)
+        self.cycle.refresh_from_db()
+        self.assertEqual(self.cycle.stage, Project.Stage.COMPLETED)
+
+    def test_a_colleague_can_send_the_month_back(self):
+        self._to_review()
+        resp = as_user(self.colleague).post(
+            f"/api/projects/{self.cycle.id}/request-changes",
+            {"note": "The March report is missing."}, format="json")
+        self.assertEqual(resp.status_code, 200, resp.data)
+        self.cycle.refresh_from_db()
+        self.assertEqual(self.cycle.stage, Project.Stage.IN_PROGRESS)
+
+    def test_the_finance_contact_cannot_approve_work_they_cannot_see(self):
+        self._to_review()
+        resp = as_user(self.finance).post(
+            f"/api/projects/{self.cycle.id}/approve")
+        self.assertEqual(resp.status_code, 403)
+
+    def test_the_page_says_who_can_do_what(self):
+        def flags(user):
+            data = as_user(user).get(f"/api/projects/{self.cycle.id}").data
+            return data["can_pay"], data["can_sign_off"]
+
+        self.assertEqual(flags(self.buyer), (True, True))
+        self.assertEqual(flags(self.colleague), (True, True))
+        self.assertEqual(flags(self.finance), (True, False))
+        self.assertEqual(flags(self.lead), (False, False))
+
+
+class RetainerRunsItselfTests(EngagementTestBase):
+    """A retainer must keep moving on the ordinary clicks alone, with no daily
+    job set up on the server: set up, pay, deliver, approve, and the next month
+    appears when it's due."""
+
+    def _pay(self, project):
+        from payments import paystack
+        from payments.models import Payment
+
+        payment = Payment.objects.create(
+            project=project, gateway="paystack", reference=f"RIL-P{project.id}",
+            access_code="x", amount_subunit=100000, currency="USD",
+            usd_total=Decimal(project.quote_usd), status=Payment.Status.PENDING)
+        paystack._mark_paid(payment, {})
+        project.refresh_from_db()
+        return project
+
+    def _set_up(self, started):
+        resp = as_user(self.lead).post("/api/engagements", {
+            "title": "Bookkeeping", "description": "Monthly books.",
+            "monthly_amount_usd": "800", "billing_day": 1,
+            "started_on": str(started), "product_line": self.line.slug,
+            "client": self.buyer.id}, format="json")
+        self.assertEqual(resp.status_code, 201, resp.data)
+        return Engagement.objects.get(id=resp.data["id"])
+
+    def test_setting_one_up_raises_the_first_month(self):
+        e = self._set_up(timezone.localdate())
+        self.assertEqual(e.cycles.count(), 1)
+        self.assertEqual(e.cycles.get().stage, Project.Stage.QUOTED)
+
+    def test_three_months_run_end_to_end_without_the_scheduler(self):
+        e = self._set_up(timezone.localdate() - timedelta(days=150))
+        lead, buyer, va = as_user(self.lead), as_user(self.buyer), as_user(self.va)
+
+        for month in range(3):
+            cycle = e.cycles.order_by("-period_start").first()
+            self.assertEqual(cycle.stage, Project.Stage.QUOTED,
+                             f"month {month + 1} wasn't raised")
+            cycle = self._pay(cycle)
+            if month == 0:
+                self.assertEqual(cycle.stage, Project.Stage.PAID)
+                r = lead.post(f"/api/projects/{cycle.id}/assign",
+                              {"experts": [self.va.id]}, format="json")
+                self.assertEqual(r.status_code, 200, r.data)
+            else:
+                # The team carried forward, so paying starts delivery.
+                self.assertEqual(cycle.stage, Project.Stage.IN_PROGRESS)
+            r = va.post(f"/api/projects/{cycle.id}/submit-review")
+            self.assertEqual(r.status_code, 200, r.data)
+            r = buyer.post(f"/api/projects/{cycle.id}/approve")
+            self.assertEqual(r.status_code, 200, r.data)
+            cycle.refresh_from_db()
+            self.assertEqual(cycle.stage, Project.Stage.COMPLETED)
+
+        self.assertEqual(
+            e.cycles.filter(stage=Project.Stage.COMPLETED).count(), 3)
+        self.assertFalse(CycleRun.objects.exists())  # the job never ran
+
+    def test_opening_the_retainers_page_raises_a_due_month(self):
+        e = self.engagement(started=timezone.localdate() - timedelta(days=90))
+        self.assertEqual(e.cycles.count(), 0)
+        as_user(self.buyer).get("/api/engagements")
+        self.assertEqual(e.cycles.count(), 1)
+
+    def test_catching_up_twice_bills_once(self):
+        e = self.engagement(started=timezone.localdate() - timedelta(days=90))
+        self.assertIsNotNone(service.catch_up(e))
+        self.assertIsNone(service.catch_up(e))  # now blocked by the unpaid month
+        self.assertEqual(e.cycles.count(), 1)
+
+    def test_the_database_refuses_a_second_copy_of_a_month(self):
+        from django.db import IntegrityError, transaction
+
+        e = self.engagement()
+        first = service.generate_cycle(e, date(2026, 3, 1))
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Project.objects.create(
+                engagement=e, period_start=first.period_start, title="dup",
+                client=self.buyer, category="x", description="x",
+                product_line=self.line)
+
+    def test_a_paused_retainer_is_not_caught_up(self):
+        e = self.engagement(started=timezone.localdate() - timedelta(days=90),
+                            status=Engagement.Status.PAUSED)
+        self.assertIsNone(service.catch_up(e))
+        as_user(self.buyer).get("/api/engagements")
+        self.assertEqual(e.cycles.count(), 0)
+
+    def test_a_colleague_can_cancel_an_unpaid_month(self):
+        colleague = User.objects.create_user(
+            "encol2@acme.io", "x", role=User.Role.CLIENT)
+        OrganisationMember.objects.create(
+            organisation=self.org, user=colleague, role="member")
+        cycle = service.generate_cycle(self.engagement(), date(2026, 3, 1))
+        r = as_user(colleague).post(f"/api/projects/{cycle.id}/cancel",
+                                    {"reason": "Not needed."}, format="json")
+        self.assertEqual(r.status_code, 200, r.data)
+        cycle.refresh_from_db()
+        self.assertEqual(cycle.stage, Project.Stage.CANCELLED)

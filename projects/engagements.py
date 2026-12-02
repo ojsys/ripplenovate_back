@@ -25,7 +25,7 @@ import logging
 from datetime import date, timedelta
 from decimal import Decimal
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from .models import CycleRun, Engagement, Project, Task
@@ -147,7 +147,29 @@ def generate_cycle(engagement, period_start=None):
     previous = (engagement.cycles.exclude(stage=Project.Stage.CANCELLED)
                 .order_by("-period_start").first())
 
-    cycle = Project.objects.create(
+    try:
+        # A savepoint, so losing a race to another path raising the same month
+        # is a quiet no-op rather than a broken transaction.
+        with transaction.atomic():
+            cycle = _create_cycle(engagement, period_start, period_end, previous)
+    except IntegrityError:
+        return None
+
+    # The team carries forward. A lead staffs the first cycle through the
+    # ordinary assign flow and doesn't re-pick the same people every month.
+    if previous:
+        team = list(previous.experts.all())
+        if team:
+            cycle.experts.set(team)
+            cycle.expert = previous.expert if previous.expert in team else team[0]
+            cycle.save(update_fields=["expert"])
+        _carry_tasks(previous, cycle, team)
+
+    return cycle
+
+
+def _create_cycle(engagement, period_start, period_end, previous):
+    return Project.objects.create(
         engagement=engagement,
         period_start=period_start,
         period_end=period_end,
@@ -180,17 +202,43 @@ def generate_cycle(engagement, period_start=None):
                                     if previous else None),
     )
 
-    # The team carries forward. A lead staffs the first cycle through the
-    # ordinary assign flow and doesn't re-pick the same people every month.
-    if previous:
-        team = list(previous.experts.all())
-        if team:
-            cycle.experts.set(team)
-            cycle.expert = previous.expert if previous.expert in team else team[0]
-            cycle.save(update_fields=["expert"])
-        _carry_tasks(previous, cycle, team)
 
+def catch_up(engagement, on=None):
+    """Raise this retainer's next month if it is due. Safe to call anywhere.
+
+    The daily `roll_cycles` job used to be the only thing that raised months
+    on schedule, so a server without that job set up quietly stopped billing
+    every retainer after the first month. This runs the job's own checks
+    (live, not past its end, nothing unpaid, inside the lead window) for one
+    retainer, so it can be called whenever something happens that might make
+    a month due: a payment, a sign-off, somebody opening the Retainers page.
+
+    Returns the new month, or None. Never raises: it runs on the back of other
+    actions, and a failure here must not undo a payment or a sign-off.
+    """
+    if engagement is None:
+        return None
+    try:
+        with transaction.atomic():
+            locked = (Engagement.objects.select_for_update()
+                      .filter(pk=engagement.pk).first())
+            if locked is None:
+                return None
+            due, _ = due_for_generation(locked, on)
+            if not due:
+                return None
+            cycle = generate_cycle(locked)
+    except Exception as exc:  # noqa: BLE001 — see docstring
+        logger.error("catch-up for retainer %s failed: %s", engagement.pk, exc)
+        return None
+    if cycle:
+        _announce(cycle)
     return cycle
+
+
+def catch_up_all(engagements, on=None):
+    """`catch_up` over several retainers. Returns how many months it raised."""
+    return sum(1 for e in engagements if catch_up(e, on) is not None)
 
 
 def _carry_tasks(previous, cycle, team):
@@ -226,6 +274,33 @@ def _carry_tasks(previous, cycle, team):
     ])
 
 
+def _staff_from_previous(cycle):
+    """Give an unstaffed month the team of the latest month that had one.
+
+    A month copies its team when it is raised, but it can be raised before the
+    month before it has been staffed: paying March clears the way for April at
+    once, while March is still waiting for the lead to assign someone. April
+    then carried an empty team and, once paid, sat at Paid with nobody on it.
+    Looking again at payment time, when the earlier month has had its team put
+    on, closes that gap.
+    """
+    source = (cycle.engagement.cycles
+              .exclude(pk=cycle.pk)
+              .exclude(stage=Project.Stage.CANCELLED)
+              .filter(expert__isnull=False)
+              .order_by("-period_start").first())
+    if not source:
+        return
+    team = list(source.experts.all())
+    if not team:
+        return
+    cycle.experts.set(team)
+    cycle.expert = source.expert if source.expert in team else team[0]
+    cycle.save(update_fields=["expert"])
+    if not cycle.tasks.exists():
+        _carry_tasks(source, cycle, team)
+
+
 def start_if_staffed(cycle, actor=None):
     """Kick a freshly paid cycle straight into delivery if it has a team.
 
@@ -241,8 +316,11 @@ def start_if_staffed(cycle, actor=None):
     from . import notifications
     from .views import log_activity
 
-    if (not cycle.engagement_id or cycle.stage != Project.Stage.PAID
-            or not cycle.expert_id):
+    if not cycle.engagement_id or cycle.stage != Project.Stage.PAID:
+        return False
+    if not cycle.expert_id:
+        _staff_from_previous(cycle)
+    if not cycle.expert_id:
         return False
     cycle.stage = Project.Stage.IN_PROGRESS
     cycle.save(update_fields=["stage"])
