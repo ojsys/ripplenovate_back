@@ -101,6 +101,38 @@ def can_access_project(user, project):
             and user.product_lines.filter(id=project.product_line_id).exists())
 
 
+def can_pay(user, project):
+    """Whether this person may settle the project's invoices.
+
+    The named client, or any client seat at the buying company, billing-only
+    included: paying is what a finance contact is there for. Before this, only
+    the named client could pay. Everyone else at the company could open the
+    invoice and press Pay, and the server refused them. Retainers made this
+    worse: the lead picks one client when setting a retainer up, so a month
+    could sit at Quoted for good while the person who actually pays the bills
+    was turned away.
+    """
+    if user.id == project.client_id:
+        return True
+    return (user.role == Role.CLIENT
+            and org_membership(user, project) is not None)
+
+
+def can_sign_off(user, project):
+    """Whether this person may approve delivered work or send it back.
+
+    The named client, or a colleague at the buying company who can see the
+    work. A billing-only seat is left out: nobody should approve deliverables
+    they aren't allowed to look at.
+    """
+    if user.id == project.client_id:
+        return True
+    if user.role != Role.CLIENT:
+        return False
+    membership = org_membership(user, project)
+    return membership is not None and membership.sees_delivery
+
+
 def can_see_delivery(user, project):
     """Whether they see the work itself, or only what it cost.
 

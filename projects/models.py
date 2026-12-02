@@ -190,6 +190,14 @@ class Project(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            # One bill per retainer month. Several paths can now raise a month
+            # (the daily job, payment, sign-off, opening the Retainers page), so
+            # the database refuses a second copy if two of them meet. A
+            # standalone brief has no engagement, and NULLs never collide.
+            models.UniqueConstraint(fields=["engagement", "period_start"],
+                                    name="one_cycle_per_retainer_month"),
+        ]
 
     def __str__(self):
         return f"{self.code} · {self.title}"
