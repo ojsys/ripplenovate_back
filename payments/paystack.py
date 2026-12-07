@@ -67,7 +67,7 @@ def charge_amount(total_usd):
     return currency, int((_money(total_usd) * 100).to_integral_value(rounding=ROUND_HALF_UP))
 
 
-def initialize(project, user, change_order=None):
+def initialize(project, user, change_order=None, share=None):
     """Create a pending Payment and initialize a Paystack transaction.
 
     With a `change_order`, this bills the extra scope instead of the quote —
@@ -84,7 +84,7 @@ def initialize(project, user, change_order=None):
         f"{PAYSTACK_BASE}/transaction/initialize",
         headers=_headers(),
         json={
-            "email": user.email,
+            "email": share.payer_email if share else user.email,
             "amount": amount_subunit,
             "currency": currency,
             "reference": reference,
@@ -105,6 +105,7 @@ def initialize(project, user, change_order=None):
     payment = Payment.objects.create(
         project=project,
         change_order=change_order,
+        invoice_share=share,
         reference=reference,
         access_code=body.get("access_code", ""),
         amount_subunit=amount_subunit,
@@ -156,7 +157,18 @@ def _mark_paid(payment, raw):
 
         project.stage = project.Stage.PAID
         project.save(update_fields=["stage"])
-        log_activity(project, project.client, "Paid the invoice via Paystack.")
+        gateway = "Stripe" if payment.gateway == "stripe" else "Paystack"
+        if payment.invoice_share_id:
+            share = payment.invoice_share
+            log_activity(
+                project, project.client,
+                f"Invoice paid via {gateway} by {share.payer_name or share.payer_email} "
+                "through a shared invoice link.",
+            )
+            from . import notifications as payment_notifications
+            payment_notifications.notify_shared_invoice_paid(payment)
+        else:
+            log_activity(project, project.client, f"Paid the invoice via {gateway}.")
         # A retainer month whose team carried forward goes straight into
         # delivery; there's nobody to assign, so waiting at Paid only stalls it.
         started = engagements.start_if_staffed(project)

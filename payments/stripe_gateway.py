@@ -103,7 +103,7 @@ def charge_amount(total_usd, currency):
     return int((_money(total_usd) * 100).to_integral_value(rounding=ROUND_HALF_UP))
 
 
-def initialize(project, user, change_order=None, currency="USD"):
+def initialize(project, user, change_order=None, currency="USD", share=None):
     """Open a Checkout Session and record the pending payment.
 
     Mirrors `paystack.initialize` down to the return shape, so the view calling
@@ -123,9 +123,11 @@ def initialize(project, user, change_order=None, currency="USD"):
     body = _post("/checkout/sessions", {
         "mode": "payment",
         "client_reference_id": reference,
-        "customer_email": user.email,
-        "success_url": f"{frontend}/projects/{project.id}?paid={reference}",
-        "cancel_url": f"{frontend}/projects/{project.id}?cancelled=1",
+        "customer_email": share.payer_email if share else user.email,
+        "success_url": (f"{frontend}/invoice/{share.token}?paid={reference}" if share
+                        else f"{frontend}/projects/{project.id}?paid={reference}"),
+        "cancel_url": (f"{frontend}/invoice/{share.token}?cancelled=1" if share
+                       else f"{frontend}/projects/{project.id}?cancelled=1"),
         "line_items[0][quantity]": 1,
         "line_items[0][price_data][currency]": currency.lower(),
         "line_items[0][price_data][unit_amount]": amount,
@@ -140,6 +142,7 @@ def initialize(project, user, change_order=None, currency="USD"):
     payment = Payment.objects.create(
         project=project,
         change_order=change_order,
+        invoice_share=share,
         gateway=NAME,
         reference=reference,
         # The session id, so `verify` can ask Stripe about it later. Same slot

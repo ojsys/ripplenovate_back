@@ -2,7 +2,7 @@ from django.contrib import admin, messages
 
 from . import earnings as earnings_service
 from . import notifications, transfers
-from .models import Earning, Payment, Refund, ReserveEntry, Withdrawal
+from .models import Earning, InvoiceShare, Payment, Refund, ReserveEntry, Withdrawal
 from .paystack import PaystackError
 
 
@@ -125,3 +125,12 @@ class ReserveEntryAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(InvoiceShare)
+class InvoiceShareAdmin(admin.ModelAdmin):
+    list_display = ("project", "payer_email", "payer_name", "sent_by",
+                    "created_at", "last_sent_at", "revoked_at")
+    search_fields = ("project__code", "payer_email", "payer_name")
+    readonly_fields = ("token", "created_at")
+    raw_id_fields = ("project", "sent_by")

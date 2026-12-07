@@ -7,9 +7,9 @@ from django.conf import settings
 from django.http import HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework import status
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.exceptions import PermissionDenied
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from accounts import impersonation
@@ -18,9 +18,10 @@ from projects.access import can_access_project, can_pay
 from projects.models import Project
 
 from . import earnings as earnings_service
-from . import gateways, notifications, paystack, stripe_gateway, transfers
+from . import gateways, invoice_pdf, notifications, paystack, stripe_gateway, transfers
+from . import invoice_shares as share_service
 from . import refunds as refund_service
-from .models import Earning, Payment, Refund, Withdrawal
+from .models import Earning, InvoiceShare, Payment, Refund, Withdrawal
 from .serializers import (
     EarningSerializer,
     PayoutAccountSerializer,
@@ -566,3 +567,216 @@ def stripe_webhook(request):
         # acknowledged; the verify-on-return path is the backstop.
         logger.error("Stripe event %s failed: %s", event.get("id"), exc)
     return HttpResponse(status=200)
+
+
+# ---------------------------------------------------------------------------
+# Shared invoices — sending a quote to the organisation that pays it
+# ---------------------------------------------------------------------------
+
+def _share_payload(item):
+    return {
+        "id": item.id,
+        "payer_email": item.payer_email,
+        "payer_name": item.payer_name,
+        "note": item.note,
+        "sent_by": (item.sent_by.full_name or item.sent_by.email) if item.sent_by else None,
+        "created_at": item.created_at,
+        "last_sent_at": item.last_sent_at,
+        "is_active": item.is_active,
+        "paid": item.payments.filter(status=Payment.Status.SUCCESS).exists(),
+    }
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAuthenticated])
+def invoice_shares(request, pk):
+    """List who a project's invoice was sent to, or send it to someone new."""
+    from .serializers import InvoiceShareCreateSerializer
+
+    project = Project.objects.filter(pk=pk).first()
+    if not project:
+        return Response({"detail": "Project not found."}, status=status.HTTP_404_NOT_FOUND)
+    if not can_access_project(request.user, project):
+        raise PermissionDenied("Not your project.")
+    allowed = share_service.can_share(request.user, project)
+
+    if request.method == "GET":
+        rows = project.invoice_shares.select_related("sent_by") if allowed else []
+        return Response({
+            "can_share": allowed and share_service.is_shareable(project),
+            "shares": [_share_payload(s) for s in rows],
+        })
+
+    if not allowed:
+        raise PermissionDenied(
+            "Only the client, the delivery lead or the business developer on this "
+            "project can send its invoice for payment.")
+    serializer = InvoiceShareCreateSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    data = serializer.validated_data
+    try:
+        item = share_service.share(
+            project, request.user, data["email"],
+            name=data.get("name", ""), note=data.get("note", ""))
+    except share_service.ShareError as exc:
+        return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+    return Response(_share_payload(item), status=status.HTTP_201_CREATED)
+
+
+def _own_share(request, pk):
+    item = (InvoiceShare.objects.select_related("project", "sent_by")
+            .filter(pk=pk).first())
+    if not item:
+        return None
+    if not share_service.can_share(request.user, item.project):
+        raise PermissionDenied("Not your invoice to manage.")
+    return item
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def resend_invoice_share(request, pk):
+    item = _own_share(request, pk)
+    if not item:
+        return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+    try:
+        share_service.resend(item, request.user)
+    except share_service.ShareError as exc:
+        return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+    return Response(_share_payload(item))
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def revoke_invoice_share(request, pk):
+    item = _own_share(request, pk)
+    if not item:
+        return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+    share_service.revoke(item, request.user)
+    return Response(_share_payload(item))
+
+
+def _pdf_response(project, share=None):
+    body = invoice_pdf.render(project, share)
+    response = HttpResponse(body, content_type="application/pdf")
+    response["Content-Disposition"] = (
+        f'attachment; filename="{invoice_pdf.filename(project)}"')
+    return response
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def invoice_pdf_download(request, pk):
+    """The invoice PDF for anyone on the project — to forward it by hand."""
+    project = Project.objects.filter(pk=pk).first()
+    if not project:
+        return Response({"detail": "Project not found."}, status=status.HTTP_404_NOT_FOUND)
+    if not can_access_project(request.user, project):
+        raise PermissionDenied("Not your invoice.")
+    return _pdf_response(project)
+
+
+# --- Public: the payer's side. No sign-in, by design. -----------------------
+#
+# The emailed token is the payer's only credential and the only thing checked.
+# Authentication is switched off entirely (not just permissions) so a stale
+# JWT left in the payer's browser from some unrelated visit can't turn into a
+# 401 on a page that needs no login. Nothing here can change an amount: every
+# figure is derived from the quote on the server.
+
+def _public_share_or_404(token):
+    item = share_service.for_token(token)
+    if not item:
+        return None, Response(
+            {"detail": "This payment link isn't valid any more. "
+                       "Ask whoever sent it for a new one."},
+            status=status.HTTP_404_NOT_FOUND)
+    return item, None
+
+
+@api_view(["GET"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def public_invoice(request, token):
+    item, error = _public_share_or_404(token)
+    if error:
+        return error
+    project = item.project
+    breakdown = paystack.quote_breakdown(project)
+    currency, amount_subunit = paystack.charge_amount(breakdown["total_usd"])
+    paid = project.payments.filter(status=Payment.Status.SUCCESS,
+                                   change_order__isnull=True).first()
+    org = getattr(project, "organisation", None)
+    return Response({
+        "code": project.code,
+        "title": project.title,
+        "category": project.category,
+        "on_behalf_of": (getattr(org, "name", "") or project.company
+                         or project.client.full_name or ""),
+        "payer_email": item.payer_email,
+        "payer_name": item.payer_name,
+        "note": item.note,
+        "issued_at": item.created_at,
+        "subtotal_usd": str(breakdown["subtotal_usd"]),
+        "fee_usd": str(breakdown["fee_usd"]),
+        "total_usd": str(breakdown["total_usd"]),
+        "fee_percent": settings.PAYSTACK_FEE_PERCENT,
+        "charge_currency": currency,
+        "charge_amount_subunit": amount_subunit,
+        "usd_to_ngn_rate": str(paystack.usd_to_ngn_rate()) if currency == "NGN" else None,
+        "is_paid": project.is_paid,
+        "is_payable": project.stage == Project.Stage.QUOTED,
+        "is_cancelled": project.stage == Project.Stage.CANCELLED,
+        "paid_reference": paid.reference if paid else None,
+    })
+
+
+@api_view(["GET"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def public_invoice_pdf(request, token):
+    item, error = _public_share_or_404(token)
+    if error:
+        return error
+    return _pdf_response(item.project, item)
+
+
+@api_view(["POST"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def public_initialize_payment(request, token):
+    item, error = _public_share_or_404(token)
+    if error:
+        return error
+    project = item.project
+    if project.stage != Project.Stage.QUOTED:
+        return Response(
+            {"detail": "This invoice has already been paid." if project.is_paid
+             else "This invoice isn't open for payment."},
+            status=status.HTTP_400_BAD_REQUEST)
+    try:
+        result = gateways.initialize(project, None, share=item)
+    except gateways.UnsupportedCurrency as exc:
+        return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+    except (paystack.PaystackError, stripe_gateway.StripeError) as exc:
+        return Response({"detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
+    return Response(result)
+
+
+@api_view(["GET"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def public_verify_payment(request, token, reference):
+    """Confirm a payer's charge. Scoped to the link's own payments, so a token
+    can't be used to probe references from elsewhere on the platform."""
+    item, error = _public_share_or_404(token)
+    if error:
+        return error
+    if not item.payments.filter(reference=reference).exists():
+        return Response({"detail": "Unknown payment reference."},
+                        status=status.HTTP_404_NOT_FOUND)
+    try:
+        payment = gateways.verify(reference)
+    except (paystack.PaystackError, stripe_gateway.StripeError) as exc:
+        return Response({"detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
+    return Response({"reference": payment.reference, "status": payment.status})

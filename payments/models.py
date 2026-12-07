@@ -24,6 +24,12 @@ class Payment(models.Model):
     # refund has to go back the way the money came — and the platform's default
     # may well have changed by the time one is issued.
     gateway = models.CharField(max_length=20, default="paystack")
+    # Set when the charge came through a shared invoice link rather than from
+    # a signed-in client — who actually paid, for the receipt and the books.
+    invoice_share = models.ForeignKey(
+        "InvoiceShare", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="payments",
+    )
     reference = models.CharField(max_length=100, unique=True)
     access_code = models.CharField(max_length=120, blank=True)
     # Amount actually charged, in the currency's smallest unit (kobo / cents).
@@ -306,3 +312,49 @@ class ReserveEntry(models.Model):
 
     def __str__(self):
         return f"{self.get_kind_display()} ${self.amount_usd} · {self.project.code}"
+
+
+class InvoiceShare(models.Model):
+    """A quote's invoice sent to whoever is actually paying for it.
+
+    Optional, and most projects never have one. It exists because the person
+    who brought the work in is often not the one who settles the bill — an
+    agency winning a job for its own customer, a team whose finance sits in a
+    parent company — and that payer has no reason to hold an account here.
+
+    The token is the whole of the payer's access, by design: whoever has the
+    emailed link may see the invoice and pay it, with no sign-in and no further
+    check. All it can do is *pay*, and the amount is always derived server-side
+    from the quote, so the worst a leaked link can do is let someone settle a
+    bill on the client's behalf. It shows the title and the figures — never the
+    brief, the team or the deliverables.
+    """
+
+    project = models.ForeignKey(
+        Project, on_delete=models.CASCADE, related_name="invoice_shares"
+    )
+    payer_email = models.EmailField()
+    # Free text, shown on the invoice as "Bill to". Optional: an email is
+    # enough to deliver it.
+    payer_name = models.CharField(max_length=150, blank=True)
+    note = models.TextField(blank=True)
+    token = models.CharField(max_length=64, unique=True)
+    sent_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+        related_name="invoice_shares_sent",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_sent_at = models.DateTimeField(null=True, blank=True)
+    # A wrong address can be withdrawn. The link then stops working; it is
+    # never deleted, so the project keeps a record of who was asked to pay.
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return f"{self.project.code} → {self.payer_email}"
+
+    @property
+    def is_active(self):
+        return self.revoked_at is None
