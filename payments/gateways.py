@@ -92,20 +92,26 @@ def module_for(name):
     return stripe_gateway if name == STRIPE else paystack
 
 
-def initialize(project, user, change_order=None):
+def initialize(project, user, change_order=None, share=None):
     """Start a payment on whichever rail suits this buyer.
 
     The one function the views call. Both rails answer with the same shape, so
     the frontend branches on `gateway` for *how* to open it — popup or redirect
     — and on nothing else.
+
+    With a `share` there is no signed-in user: the payer came through an
+    emailed invoice link, so the receipt goes to the address it was sent to and
+    a hosted checkout returns them to that public page, not the project.
     """
     currency = currency_for(project)
     name = choose(currency)
     if name == STRIPE:
         return stripe_gateway.initialize(
-            project, user, change_order=change_order, currency=currency)
+            project, user, change_order=change_order, currency=currency,
+            share=share)
     # Paystack derives its own currency from settings, as it always has.
-    result = paystack.initialize(project, user, change_order=change_order)
+    result = paystack.initialize(project, user, change_order=change_order,
+                                 share=share)
     result.setdefault("gateway", PAYSTACK)
     return result
 

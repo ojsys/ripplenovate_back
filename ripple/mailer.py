@@ -55,8 +55,13 @@ def _store_in_app(subject, recipients, paragraphs, cta):
 
 
 def send_brand_email(subject, to, heading, paragraphs, cta=None,
-                     fail_silently=True, notify=True):
+                     fail_silently=True, notify=True, attachments=None,
+                     reply_to=None):
     """`to` may be a single address or an iterable. `cta` is an optional (label, url).
+
+    `attachments` is a list of (filename, bytes, mimetype) — an invoice PDF,
+    say. `reply_to` is a list of addresses, so a payer answering an invoice
+    reaches the people who sent it rather than a no-reply box.
 
     `notify=False` for mail that has no in-app counterpart — verifying an
     address, resetting a password, inviting somebody who has no account yet.
@@ -98,9 +103,12 @@ def send_brand_email(subject, to, heading, paragraphs, cta=None,
     for recipient in recipients:
         try:
             msg = EmailMultiAlternatives(
-                subject, text_content, settings.DEFAULT_FROM_EMAIL, [recipient]
+                subject, text_content, settings.DEFAULT_FROM_EMAIL, [recipient],
+                reply_to=reply_to or None,
             )
             msg.attach_alternative(html_content, "text/html")
+            for filename, content, mimetype in attachments or ():
+                msg.attach(filename, content, mimetype)
             msg.send()
         except Exception as exc:  # never let email break the request
             logger.error("Email send failed (%s -> %s): %s", subject, recipient, exc)

@@ -10,3 +10,5 @@ whitenoise>=6.7
 PyMySQL>=1.1
 # PostgreSQL instead? Uncomment:
 # psycopg[binary]>=3.2
+# --- Invoice PDFs (pure-Python, no build step) ---
+fpdf2>=2.8

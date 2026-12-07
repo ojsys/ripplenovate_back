@@ -121,3 +121,9 @@ class RefundCreateSerializer(serializers.Serializer):
         if not value:
             raise serializers.ValidationError("Say why this is being refunded.")
         return value
+
+
+class InvoiceShareCreateSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    name = serializers.CharField(max_length=150, required=False, allow_blank=True)
+    note = serializers.CharField(max_length=1000, required=False, allow_blank=True)

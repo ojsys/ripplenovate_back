@@ -258,3 +258,79 @@ def notify_refund_decided(refund):
             "Depending on the bank it can take a few working days to appear.",
         ],
     )
+
+
+def _usd2(amount):
+    return "${:,.2f}".format(amount or 0)
+
+
+def _payer_link(share):
+    return f"{settings.FRONTEND_URL.rstrip('/')}/invoice/{share.token}"
+
+
+def _on_behalf_of(project):
+    org = getattr(project, "organisation", None)
+    return (getattr(org, "name", "") or project.company
+            or project.client.full_name or project.client.email)
+
+
+@_safe
+def notify_invoice_shared(share):
+    """The invoice itself, PDF attached, to whoever is paying it.
+
+    `notify=False`: the payer usually has no account, and if they happen to,
+    a bell entry pointing at somebody else's project would be meaningless.
+    Replies go to the person who sent it and the project's lead, so a question
+    about the bill reaches someone who can answer it.
+    """
+    from . import invoice_pdf, paystack
+
+    project = share.project
+    total = paystack.quote_breakdown(project)["total_usd"]
+    sender = share.sent_by
+    sender_name = (sender.full_name or sender.email) if sender else "The project team"
+    paragraphs = [
+        f"Hi {share.payer_name or 'there'},",
+        f"{sender_name} has sent you an invoice for {_usd2(total)} for "
+        f"“{project.title}” ({project.code}), on behalf of {_on_behalf_of(project)}.",
+        "The invoice is attached as a PDF. You can pay it online by card or bank "
+        "transfer straight from the link below — no account or sign-in needed.",
+    ]
+    if share.note:
+        paragraphs.append(f"Note from {sender_name}: {share.note}")
+    reply_to = {e for e in [
+        sender.email if sender else None,
+        project.lead.email if project.lead_id and project.lead else None,
+    ] if e}
+    send_brand_email(
+        subject=f"Invoice {project.code} — {_usd2(total)} due",
+        to=share.payer_email,
+        heading=f"Invoice {project.code} · {_usd2(total)} due",
+        paragraphs=paragraphs,
+        cta=("View & pay invoice", _payer_link(share)),
+        notify=False,
+        attachments=[(invoice_pdf.filename(project), invoice_pdf.render(project, share),
+                      "application/pdf")],
+        reply_to=sorted(reply_to),
+    )
+
+
+@_safe
+def notify_shared_invoice_paid(payment):
+    """A receipt for the payer. The project's own people already hear about
+    the payment through `notify_payment_received`."""
+    share = payment.invoice_share
+    project = payment.project
+    send_brand_email(
+        subject=f"Payment received — invoice {project.code}",
+        to=share.payer_email,
+        heading="Thank you — payment received",
+        paragraphs=[
+            f"Hi {share.payer_name or 'there'},",
+            f"We've received your payment of {_usd2(payment.usd_total)} for "
+            f"“{project.title}” ({project.code}).",
+            f"Payment reference: {payment.reference}. Keep this email as your receipt.",
+        ],
+        cta=("View invoice", _payer_link(share)),
+        notify=False,
+    )
