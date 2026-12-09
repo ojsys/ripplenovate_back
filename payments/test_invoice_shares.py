@@ -206,3 +206,96 @@ class InvoiceShareTests(TestCase):
             usd_total=Decimal("1"), currency="USD")
         r = APIClient().get(f"/api/public/invoices/{share.token}/verify/RIL-OTHER")
         self.assertEqual(r.status_code, 404)
+
+
+@override_settings(PAYSTACK_CURRENCY="USD", FRONTEND_URL="https://app.example")
+class InvoiceEmailFailureTests(TestCase):
+    """A refused email must be reported, never shown as 'sent'."""
+
+    def setUp(self):
+        line = ProductLine.objects.get(slug="design-creative")
+        self.client_user = User.objects.create_user(
+            "c@acme.io", "x", role=User.Role.CLIENT)
+        self.project = Project.objects.create(
+            title="Brand refresh", client=self.client_user, category="Brand identity",
+            description="…", product_line=line, stage=Project.Stage.QUOTED,
+            quote_usd=1000)
+
+    def test_smtp_failure_is_reported_and_nothing_is_recorded(self):
+        with patch("ripple.mailer.EmailMultiAlternatives.send",
+                   side_effect=OSError("Connection refused")):
+            r = as_user(self.client_user).post(
+                f"/api/projects/{self.project.id}/invoice/shares",
+                {"email": "ap@payer.com"}, format="json")
+        self.assertEqual(r.status_code, 502)
+        self.assertIn("Connection refused", r.data["detail"])
+        self.assertFalse(InvoiceShare.objects.exists())
+        self.assertFalse(self.project.activity.filter(
+            text__icontains="Sent the invoice").exists())
+
+    def test_failed_resend_keeps_the_previous_sent_time(self):
+        as_user(self.client_user).post(
+            f"/api/projects/{self.project.id}/invoice/shares",
+            {"email": "ap@payer.com"}, format="json")
+        share = InvoiceShare.objects.get()
+        share.last_sent_at = share.last_sent_at.replace(year=2020)
+        share.save()
+        with patch("ripple.mailer.EmailMultiAlternatives.send",
+                   side_effect=OSError("Timed out")):
+            r = as_user(self.client_user).post(
+                f"/api/invoice-shares/{share.id}/resend")
+        self.assertEqual(r.status_code, 502)
+        share.refresh_from_db()
+        self.assertEqual(share.last_sent_at.year, 2020)
+
+
+@override_settings(PAYSTACK_CURRENCY="USD", FRONTEND_URL="https://app.example")
+class EmailTestToolTests(TestCase):
+    def setUp(self):
+        line = ProductLine.objects.get(slug="design-creative")
+        self.admin = User.objects.create_superuser("boss@ril.team", "x")
+        self.lead = User.objects.create_user(
+            "l@ril.team", "x", role=User.Role.DELIVERY_LEAD)
+        client_user = User.objects.create_user("c2@acme.io", "x", role=User.Role.CLIENT)
+        self.project = Project.objects.create(
+            title="Site", client=client_user, category="Web", description="…",
+            product_line=line, stage=Project.Stage.QUOTED, quote_usd=500)
+
+    def test_only_admins(self):
+        r = as_user(self.lead).get("/api/admin/email-test")
+        self.assertEqual(r.status_code, 403)
+
+    def test_config_never_includes_the_password(self):
+        with override_settings(EMAIL_HOST_PASSWORD="hunter2"):
+            r = as_user(self.admin).get("/api/admin/email-test")
+        self.assertNotIn("hunter2", str(r.data))
+        self.assertTrue(r.data["config"]["password_set"])
+
+    def test_basic_and_invoice_tests_send(self):
+        r = as_user(self.admin).post("/api/admin/email-test",
+                                     {"to": "me@x.com"}, format="json")
+        self.assertTrue(r.data["ok"], r.data)
+        r = as_user(self.admin).post("/api/admin/email-test",
+                                     {"to": "me@x.com", "kind": "invoice"}, format="json")
+        self.assertTrue(r.data["ok"], r.data)
+        self.assertEqual(len(mail.outbox), 2)
+        invoice = mail.outbox[1]
+        self.assertTrue(invoice.subject.startswith("[TEST]"))
+        self.assertEqual(invoice.attachments[0][2], "application/pdf")
+        self.assertFalse(InvoiceShare.objects.exists())
+
+    def test_failure_reports_the_server_error(self):
+        with patch("ripple.mailer.EmailMultiAlternatives.send",
+                   side_effect=OSError("535 Authentication failed")):
+            r = as_user(self.admin).post("/api/admin/email-test",
+                                         {"to": "me@x.com"}, format="json")
+        self.assertFalse(r.data["ok"])
+        self.assertIn("535 Authentication failed", r.data["detail"])
+
+    def test_port_465_without_ssl_is_flagged(self):
+        from ripple import email_check
+        with override_settings(EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend",
+                               EMAIL_HOST="mail.x.com", EMAIL_PORT=465,
+                               EMAIL_USE_TLS=True, EMAIL_USE_SSL=False):
+            notes = email_check.warnings_for(email_check.config_summary())
+        self.assertTrue(any("465" in n for n in notes))

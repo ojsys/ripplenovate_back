@@ -274,9 +274,17 @@ def _on_behalf_of(project):
             or project.client.full_name or project.client.email)
 
 
-@_safe
-def notify_invoice_shared(share):
+def notify_invoice_shared(share, test=False):
     """The invoice itself, PDF attached, to whoever is paying it.
+
+    **Not** wrapped in `_safe`, unlike every other notification here. For most
+    of them the email is a side effect of an action that has already happened;
+    here the email *is* the action. Swallowing a failure meant the sender was
+    told "Invoice sent" while the mail server had refused it, so this raises
+    and the caller reports the real reason.
+
+    `test=True` is the admin's email check: same message, same PDF, marked as a
+    test and with no live payment link behind it.
 
     `notify=False`: the payer usually has no account, and if they happen to,
     a bell entry pointing at somebody else's project would be meaningless.
@@ -302,8 +310,11 @@ def notify_invoice_shared(share):
         sender.email if sender else None,
         project.lead.email if project.lead_id and project.lead else None,
     ] if e}
+    if test:
+        paragraphs.insert(0, "[TEST EMAIL] This is a test of the invoice email. "
+                             "The payment link in it does not work.")
     send_brand_email(
-        subject=f"Invoice {project.code} — {_usd2(total)} due",
+        subject=f"{'[TEST] ' if test else ''}Invoice {project.code} — {_usd2(total)} due",
         to=share.payer_email,
         heading=f"Invoice {project.code} · {_usd2(total)} due",
         paragraphs=paragraphs,
@@ -312,6 +323,7 @@ def notify_invoice_shared(share):
         attachments=[(invoice_pdf.filename(project), invoice_pdf.render(project, share),
                       "application/pdf")],
         reply_to=sorted(reply_to),
+        fail_silently=False,
     )
 
 

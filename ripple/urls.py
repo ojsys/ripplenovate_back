@@ -2,6 +2,8 @@ from django.contrib import admin
 from django.http import JsonResponse
 from django.urls import include, path
 
+from .email_views import email_test
+
 # Branding shown in the admin (titles, breadcrumbs, login header).
 admin.site.site_header = "Ripple Innovation Labs"
 admin.site.site_title = "Ripple Innovation Labs"
@@ -15,6 +17,7 @@ def health(_request):
 urlpatterns = [
     path("", health),
     path("admin/", admin.site.urls),
+    path("api/admin/email-test", email_test),
     path("api/", include("catalog.urls")),
     path("api/", include("accounts.urls")),
     path("api/", include("projects.urls")),
