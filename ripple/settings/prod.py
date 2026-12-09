@@ -30,7 +30,14 @@ EMAIL_HOST = env("EMAIL_HOST", default="")
 EMAIL_PORT = env.int("EMAIL_PORT", default=587)
 EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
-EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
+# Port 587 uses STARTTLS (EMAIL_USE_TLS=True). Port 465 uses implicit SSL
+# instead: set EMAIL_USE_SSL=True and EMAIL_USE_TLS=False. TLS on 465 fails,
+# because the server expects an SSL handshake before any SMTP command.
+EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=False)
+EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=not EMAIL_USE_SSL)
+# Seconds before giving up on the mail server, so a stuck SMTP connection
+# fails with a message instead of hanging the request.
+EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=20)
 
 # HTTPS / security. TLS terminates at cPanel/Apache, so trust the proxy header.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

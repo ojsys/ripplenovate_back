@@ -619,7 +619,9 @@ def invoice_shares(request, pk):
             project, request.user, data["email"],
             name=data.get("name", ""), note=data.get("note", ""))
     except share_service.ShareError as exc:
-        return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        code = (status.HTTP_502_BAD_GATEWAY if exc.__cause__
+                else status.HTTP_400_BAD_REQUEST)
+        return Response({"detail": str(exc)}, status=code)
     return Response(_share_payload(item), status=status.HTTP_201_CREATED)
 
 
@@ -642,7 +644,9 @@ def resend_invoice_share(request, pk):
     try:
         share_service.resend(item, request.user)
     except share_service.ShareError as exc:
-        return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        code = (status.HTTP_502_BAD_GATEWAY if exc.__cause__
+                else status.HTTP_400_BAD_REQUEST)
+        return Response({"detail": str(exc)}, status=code)
     return Response(_share_payload(item))
 
 
