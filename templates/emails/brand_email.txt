@@ -1,11 +1,9 @@
-{{ heading }}
+{% autoescape off %}{{ heading }}
 
-{% for paragraph in paragraphs %}
-{{ paragraph }}
+{% for paragraph in paragraphs %}{{ paragraph }}
 
-{% endfor %}
-{% if cta %}
-{{ cta.label }}: {{ cta.url }}
+{% endfor %}{% if cta %}{{ cta.label }}: {{ cta.url }}
 
-{% endif %}
-— {{ brand }}
+{% endif %}— {{ brand }}
+{{ tagline }}
+{% endautoescape %}
