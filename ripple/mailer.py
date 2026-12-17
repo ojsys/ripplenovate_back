@@ -14,6 +14,56 @@ from django.utils.html import escape
 logger = logging.getLogger("ripple")
 
 
+def tagline():
+    try:
+        from accounts.models import SiteSettings
+
+        return SiteSettings.load().tagline
+    except Exception:
+        return "Work Globally · Thrive Locally"
+
+
+def logo_url():
+    """The company logo, served from the website so emails can show it.
+
+    Override with EMAIL_LOGO_URL. Mail clients that block images show the
+    brand name beside it regardless, so nothing depends on it loading.
+    """
+    explicit = getattr(settings, "EMAIL_LOGO_URL", "")
+    if explicit:
+        return explicit
+    return f"{settings.FRONTEND_URL.rstrip('/')}/icon-192.png"
+
+
+def render_brand_email(heading, paragraphs, cta=None):
+    """The branded email as (text, html), ready to send or preview.
+
+    Values are escaped for the HTML part only, and single line breaks inside a
+    paragraph are kept. The plain-text part gets the raw text: escaping it too
+    used to turn "Don't" into "Don&#x27;t" for anyone reading plain text.
+    """
+    brand = brand_name()
+    raw_cta = None
+    html_cta = None
+    if cta:
+        label, url = cta
+        raw_cta = {"label": label, "url": url}
+        html_cta = {"label": escape(label), "url": escape(url)}
+    text_content = render_to_string("emails/brand_email.txt", {
+        "brand": brand, "tagline": tagline(), "heading": heading,
+        "paragraphs": list(paragraphs), "cta": raw_cta,
+    })
+    html_content = render_to_string("emails/brand_email.html", {
+        "brand": escape(brand),
+        "tagline": escape(tagline()),
+        "logo_url": escape(logo_url()),
+        "heading": escape(heading),
+        "paragraphs": [escape(p).replace("\n", "<br>") for p in paragraphs],
+        "cta": html_cta,
+    })
+    return text_content, html_content
+
+
 def brand_name():
     try:
         from accounts.models import SiteSettings
@@ -73,28 +123,10 @@ def send_brand_email(subject, to, heading, paragraphs, cta=None,
     if not recipients:
         return
 
-    brand = brand_name()
-    # Escape variables for safe rendering
-    escaped_brand = escape(brand)
-    escaped_heading = escape(heading)
-    escaped_paragraphs = [escape(p) for p in paragraphs]
-    escaped_cta = None
-    if cta:
-        label, url = cta
-        escaped_cta = {"label": escape(label), "url": escape(url)}
-    
-    context = {
-        "brand": escaped_brand,
-        "heading": escaped_heading,
-        "paragraphs": escaped_paragraphs,
-        "cta": escaped_cta,
-    }
-
     if notify:
         _store_in_app(subject, recipients, paragraphs, cta)
 
-    text_content = render_to_string("emails/brand_email.txt", context)
-    html_content = render_to_string("emails/brand_email.html", context)
+    text_content, html_content = render_brand_email(heading, paragraphs, cta)
 
     # One message per recipient, never one message addressed to all of them.
     # A shared To: header shows every client, expert and lead each other's
