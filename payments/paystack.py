@@ -35,19 +35,26 @@ def _money(value):
     return Decimal(value).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
-def quote_breakdown(project):
+def _fee_percent(fee_percent=None):
+    """The card fee by default. A bank transfer (Grey) passes its own."""
+    if fee_percent is None:
+        return Decimal(str(settings.PAYSTACK_FEE_PERCENT))
+    return Decimal(str(fee_percent))
+
+
+def quote_breakdown(project, fee_percent=None):
     """Return the invoice breakdown (all in USD) shown to the client."""
     subtotal = _money(project.quote_usd)
-    fee_pct = Decimal(str(settings.PAYSTACK_FEE_PERCENT))
+    fee_pct = _fee_percent(fee_percent)
     fee = _money(subtotal * fee_pct / Decimal(100))
     total = _money(subtotal + fee)
     return {"subtotal_usd": subtotal, "fee_usd": fee, "total_usd": total}
 
 
-def change_order_breakdown(change_order):
+def change_order_breakdown(change_order, fee_percent=None):
     """The invoice for extra scope. Same fee treatment as the quote."""
     subtotal = _money(change_order.amount_usd)
-    fee_pct = Decimal(str(settings.PAYSTACK_FEE_PERCENT))
+    fee_pct = _fee_percent(fee_percent)
     fee = _money(subtotal * fee_pct / Decimal(100))
     return {"subtotal_usd": subtotal, "fee_usd": fee, "total_usd": _money(subtotal + fee)}
 
@@ -157,7 +164,8 @@ def _mark_paid(payment, raw):
 
         project.stage = project.Stage.PAID
         project.save(update_fields=["stage"])
-        gateway = "Stripe" if payment.gateway == "stripe" else "Paystack"
+        gateway = {"stripe": "Stripe", "grey": "international bank transfer"}.get(
+            payment.gateway, "Paystack")
         if payment.invoice_share_id:
             share = payment.invoice_share
             log_activity(

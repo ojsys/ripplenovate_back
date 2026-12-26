@@ -1,0 +1,3711 @@
+{
+ "source": "https://businessapi.grey.co/docs/openapi.json",
+ "read": "2026-12-26",
+ "corridors": [
+  {
+   "key": "BDT_bank_account",
+   "currency": "BDT",
+   "destination": "bank_account",
+   "title": "BDT \u00b7 Send to a bank account",
+   "min_amount": 240.0,
+   "max_amount": 600000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "BD"
+     ],
+     "help": "Always `BD` for this corridor.",
+     "fixed": "BD"
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "branch_code",
+     "label": "Branch Code",
+     "required": true,
+     "minLength": 9,
+     "maxLength": 9,
+     "pattern": "^\\d{9}$"
+    },
+    {
+     "name": "account_number",
+     "label": "Account Number",
+     "required": true,
+     "minLength": 8,
+     "maxLength": 18,
+     "help": "Digits only."
+    },
+    {
+     "name": "first_name",
+     "label": "First Name",
+     "required": true
+    },
+    {
+     "name": "last_name",
+     "label": "Last Name",
+     "required": true
+    },
+    {
+     "name": "phone_number",
+     "label": "Phone Number",
+     "required": true
+    },
+    {
+     "name": "address",
+     "label": "Recipient Address",
+     "required": true
+    }
+   ]
+  },
+  {
+   "key": "BDT_mobile_money",
+   "currency": "BDT",
+   "destination": "mobile_money",
+   "title": "BDT \u00b7 Send via Mobile Money",
+   "min_amount": 240.0,
+   "max_amount": 250000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "BD"
+     ],
+     "help": "Always `BD` for this corridor.",
+     "fixed": "BD"
+    },
+    {
+     "name": "network_type",
+     "label": "Wallet",
+     "required": true,
+     "enum": [
+      "Bkash",
+      "Nagad"
+     ]
+    },
+    {
+     "name": "account_number",
+     "label": "Phone Number",
+     "required": true,
+     "minLength": 10,
+     "maxLength": 15,
+     "help": "Digits only."
+    },
+    {
+     "name": "first_name",
+     "label": "First Name",
+     "required": true
+    },
+    {
+     "name": "last_name",
+     "label": "Last Name",
+     "required": true
+    }
+   ]
+  },
+  {
+   "key": "BRL_bank_account",
+   "currency": "BRL",
+   "destination": "bank_account",
+   "title": "BRL \u00b7 Send to a bank account",
+   "min_amount": 10.0,
+   "max_amount": 100000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "BR"
+     ],
+     "help": "Always `BR` for this corridor.",
+     "fixed": "BR"
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual",
+      "corporate"
+     ]
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": false,
+     "help": "Required when `recipient_type` is `individual`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "individual"
+      ]
+     }
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": false,
+     "help": "Required when `recipient_type` is `individual`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "individual"
+      ]
+     }
+    },
+    {
+     "name": "document_number",
+     "label": "Tax Registration number (CPF)",
+     "required": false,
+     "help": "Required when `recipient_type` is `individual` or `corporate`. When `recipient_type` is `individual`: 11 to 14 characters. When `recipient_type` is `corporate`: 14 to 18 characters.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "individual",
+       "corporate"
+      ]
+     }
+    },
+    {
+     "name": "account_name",
+     "label": "Business or Organization Name",
+     "required": false,
+     "help": "Required when `recipient_type` is `corporate`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "corporate"
+      ]
+     }
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "branch_code",
+     "label": "Branch Code",
+     "required": true,
+     "minLength": 4,
+     "maxLength": 20,
+     "help": "Digits only."
+    },
+    {
+     "name": "account_number",
+     "label": "Account number",
+     "required": true,
+     "minLength": 7,
+     "maxLength": 20
+    },
+    {
+     "name": "account_type",
+     "label": "Account type",
+     "required": true,
+     "enum": [
+      "S",
+      "C"
+     ]
+    },
+    {
+     "name": "address",
+     "label": "Recipient address",
+     "required": true,
+     "minLength": 3,
+     "maxLength": 40
+    },
+    {
+     "name": "address_city",
+     "label": "Recipient city",
+     "required": true,
+     "minLength": 3,
+     "maxLength": 20
+    }
+   ]
+  },
+  {
+   "key": "BRL_pix",
+   "currency": "BRL",
+   "destination": "pix",
+   "title": "BRL \u00b7 Send via Pix",
+   "min_amount": 110.0,
+   "max_amount": 100000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "BR"
+     ],
+     "help": "Always `BR` for this corridor.",
+     "fixed": "BR"
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual",
+      "corporate"
+     ]
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": false,
+     "help": "Required when `recipient_type` is `individual`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "individual"
+      ]
+     }
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": false,
+     "help": "Required when `recipient_type` is `individual`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "individual"
+      ]
+     }
+    },
+    {
+     "name": "account_name",
+     "label": "Business or Organization Name",
+     "required": false,
+     "help": "Required when `recipient_type` is `corporate`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "corporate"
+      ]
+     }
+    },
+    {
+     "name": "account_type",
+     "label": "Pix Key",
+     "required": true,
+     "enum": [
+      "Pix_email",
+      "Pix_phone",
+      "Pix_random",
+      "Pix_document_id"
+     ]
+    },
+    {
+     "name": "email",
+     "label": "Email",
+     "required": false,
+     "pattern": "^\\s*[A-Za-z0-9!#$'*+\\/=?^_`\\{\\|\\}~\\-]+(\\.[A-Za-z0-9!#$'*+\\/=?^_`\\{\\|\\}~\\-]+)*@[A-Za-z0-9]([A-Za-z0-9\\-]{0,61}[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9\\-]{0,61}[A-Za-z0-9])?)+\\s*$",
+     "help": "Required when `account_type` is `Pix_email`.",
+     "required_when": {
+      "field": "account_type",
+      "values": [
+       "Pix_email"
+      ]
+     }
+    },
+    {
+     "name": "document_number",
+     "label": "Tax Registration number (CPF or CNPJ)",
+     "required": false,
+     "minLength": 11,
+     "maxLength": 18,
+     "help": "Required when `account_type` is `Pix_email`, `Pix_phone`, `Pix_random` or `Pix_document_id`.",
+     "required_when": {
+      "field": "account_type",
+      "values": [
+       "Pix_email",
+       "Pix_phone",
+       "Pix_random",
+       "Pix_document_id"
+      ]
+     }
+    },
+    {
+     "name": "phone_number",
+     "label": "Phone number",
+     "required": false,
+     "help": "Required when `account_type` is `Pix_phone`.",
+     "required_when": {
+      "field": "account_type",
+      "values": [
+       "Pix_phone"
+      ]
+     }
+    },
+    {
+     "name": "account_number",
+     "label": "Random (EVP) key",
+     "required": false,
+     "minLength": 32,
+     "maxLength": 36,
+     "pattern": "^[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}$",
+     "help": "Required when `account_type` is `Pix_random`.",
+     "required_when": {
+      "field": "account_type",
+      "values": [
+       "Pix_random"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "key": "CAD_bank_account",
+   "currency": "CAD",
+   "destination": "bank_account",
+   "title": "CAD \u00b7 Send to a bank account",
+   "min_amount": 5.0,
+   "max_amount": 5000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "CA"
+     ],
+     "help": "Always `CA` for this corridor.",
+     "fixed": "CA"
+    },
+    {
+     "name": "bank_code",
+     "label": "Institution number",
+     "required": true,
+     "minLength": 3,
+     "maxLength": 3,
+     "help": "3-digit institution code."
+    },
+    {
+     "name": "branch_code",
+     "label": "Transit number",
+     "required": true,
+     "minLength": 5,
+     "maxLength": 5,
+     "help": "5-digit transit/branch code."
+    },
+    {
+     "name": "account_number",
+     "label": "Account number",
+     "required": true,
+     "minLength": 7,
+     "maxLength": 12,
+     "help": "7\u201312 digits."
+    },
+    {
+     "name": "address_city",
+     "label": "Beneficiary city",
+     "required": true
+    },
+    {
+     "name": "address_state",
+     "label": "Beneficiary province",
+     "required": true
+    },
+    {
+     "name": "postal_code",
+     "label": "Post code",
+     "required": true
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true
+    },
+    {
+     "name": "email",
+     "label": "Recipient email",
+     "required": true,
+     "minLength": 5,
+     "maxLength": 100,
+     "pattern": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+    },
+    {
+     "name": "address",
+     "label": "Recipient address",
+     "required": true
+    },
+    {
+     "name": "account_type",
+     "label": "Account type",
+     "required": true,
+     "enum": [
+      "Bank_transfer"
+     ],
+     "help": "Always `Bank_transfer` for this corridor.",
+     "fixed": "Bank_transfer"
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    }
+   ]
+  },
+  {
+   "key": "CAD_interac",
+   "currency": "CAD",
+   "destination": "interac",
+   "title": "CAD \u00b7 Send via interac",
+   "min_amount": 5.0,
+   "max_amount": 5000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "CA"
+     ],
+     "help": "Always `CA` for this corridor.",
+     "fixed": "CA"
+    },
+    {
+     "name": "account_type",
+     "label": "Payout type",
+     "required": false,
+     "enum": [
+      "Interac_email"
+     ],
+     "fixed": "Interac_email"
+    },
+    {
+     "name": "email",
+     "label": "Recipient email",
+     "required": false,
+     "minLength": 5,
+     "maxLength": 100,
+     "pattern": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$",
+     "help": "Used when `account_type` is `Interac_email`."
+    },
+    {
+     "name": "network_type",
+     "label": "Network type",
+     "required": false,
+     "help": "Used when `account_type` is `Interac_email`."
+    },
+    {
+     "name": "security_question",
+     "label": "Security question",
+     "required": false,
+     "minLength": 3,
+     "maxLength": 40,
+     "help": "Used when `account_type` is `Interac_email`."
+    },
+    {
+     "name": "security_question_answer",
+     "label": "Security answer",
+     "required": false,
+     "minLength": 3,
+     "maxLength": 40,
+     "pattern": "^\\S+$",
+     "help": "Used when `account_type` is `Interac_email`."
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true
+    },
+    {
+     "name": "address",
+     "label": "Recipient address",
+     "required": true
+    },
+    {
+     "name": "address_city",
+     "label": "Recipient city",
+     "required": true
+    },
+    {
+     "name": "address_state",
+     "label": "Recipient province",
+     "required": true
+    },
+    {
+     "name": "postal_code",
+     "label": "Postal code",
+     "required": true
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    }
+   ]
+  },
+  {
+   "key": "CLP_bank_account",
+   "currency": "CLP",
+   "destination": "bank_account",
+   "title": "CLP \u00b7 Bank Transfer",
+   "min_amount": 100.0,
+   "max_amount": 4500000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "CL"
+     ],
+     "help": "Always `CL` for this corridor.",
+     "fixed": "CL"
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "account_number",
+     "label": "Account number",
+     "required": true,
+     "maxLength": 45
+    },
+    {
+     "name": "document_number",
+     "label": "RUT",
+     "required": true,
+     "minLength": 8,
+     "maxLength": 9
+    },
+    {
+     "name": "account_type",
+     "label": "Account type",
+     "required": true,
+     "enum": [
+      "SAVINGS",
+      "CHECKING",
+      "VISTA"
+     ]
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    }
+   ]
+  },
+  {
+   "key": "CNY_bank_account",
+   "currency": "CNY",
+   "destination": "bank_account",
+   "title": "CNY \u00b7 Send to a bank account",
+   "min_amount": 50.0,
+   "max_amount": 21000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "CN"
+     ],
+     "help": "Always `CN` for this corridor.",
+     "fixed": "CN"
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual",
+      "corporate"
+     ]
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "branch_code",
+     "label": "Bank branch",
+     "required": true,
+     "minLength": 12,
+     "maxLength": 12,
+     "help": "12-digit CNAPS branch code. The first 3 digits identify the bank \\(e.g. 102 ICBC, 104 Bank of China, 308 China Merchants Bank\\). Digits only."
+    },
+    {
+     "name": "account_number",
+     "label": "Account number",
+     "required": true,
+     "minLength": 9,
+     "maxLength": 25,
+     "help": "Digits only. UnionPay card numbers are usually 16 or 19 digits. Digits only."
+    },
+    {
+     "name": "account_type",
+     "label": "Account type",
+     "required": true,
+     "enum": [
+      "C",
+      "S"
+     ]
+    },
+    {
+     "name": "phone_number",
+     "label": "Phone number",
+     "required": true,
+     "minLength": 7,
+     "maxLength": 20,
+     "help": "Recipient's mobile number, e.g. +86 138 0000 0000."
+    },
+    {
+     "name": "document_type",
+     "label": "Document type",
+     "required": true,
+     "enum": [
+      "CUI",
+      "TAXID",
+      "PASS"
+     ],
+     "help": "Resident ID for individuals, Tax ID \\(unified social credit code\\) for businesses."
+    },
+    {
+     "name": "document_number",
+     "label": "Document number",
+     "required": true,
+     "minLength": 6,
+     "maxLength": 18,
+     "help": "Resident ID: 18 digits \\(or 17 digits + X\\). Tax ID: up to 18 characters."
+    },
+    {
+     "name": "account_name",
+     "label": "Account name",
+     "required": true,
+     "help": "Full name in Chinese characters, surname first \\(individual\\) or registered company name \\(business\\)."
+    }
+   ]
+  },
+  {
+   "key": "EGP_bank_account",
+   "currency": "EGP",
+   "destination": "bank_account",
+   "title": "EGP \u00b7 Send to a bank account",
+   "min_amount": 200.0,
+   "max_amount": 200000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "EG"
+     ],
+     "help": "Always `EG` for this corridor.",
+     "fixed": "EG"
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "account_number",
+     "label": "IBAN Account Number",
+     "required": true,
+     "minLength": 29,
+     "maxLength": 29,
+     "pattern": "^EG[0-9]{27}$"
+    },
+    {
+     "name": "phone_number",
+     "label": "Recipient phone number",
+     "required": true,
+     "minLength": 10,
+     "maxLength": 20,
+     "pattern": "^(\\+?20|0)?1[0125][0-9]{8}$"
+    },
+    {
+     "name": "swift_code",
+     "label": "SWIFT Code",
+     "required": false,
+     "minLength": 8,
+     "maxLength": 11,
+     "pattern": "^([A-Z]{6}[A-Z0-9]{2}|[A-Z]{6}[A-Z0-9]{5})$"
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true
+    },
+    {
+     "name": "address",
+     "label": "Address",
+     "required": true
+    },
+    {
+     "name": "address_city",
+     "label": "Recipient city",
+     "required": true,
+     "minLength": 2,
+     "maxLength": 35
+    },
+    {
+     "name": "postal_code",
+     "label": "Recipient zip code",
+     "required": true,
+     "pattern": "^(\\d{3,10}(-\\d{3,5})?)$|^([A-Z\\d]{1,3}\\s?\\d[A-Z\\d]{1,3})$"
+    },
+    {
+     "name": "payment_purpose",
+     "label": "Payment purpose",
+     "required": true,
+     "enum": [
+      "Payment of exported goods",
+      "Utility Bills",
+      "Family Maintenance",
+      "Travel",
+      "Repayment of Loans",
+      "Insurance Premium",
+      "Education-related student expenses",
+      "Tax Payment"
+     ]
+    },
+    {
+     "name": "relationship",
+     "label": "Relationship to recipient",
+     "required": true,
+     "enum": [
+      "Family member",
+      "Friend",
+      "Business"
+     ]
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    }
+   ]
+  },
+  {
+   "key": "EGP_mobile_money",
+   "currency": "EGP",
+   "destination": "mobile_money",
+   "title": "EGP \u00b7 Send via Mobile Money",
+   "min_amount": 200.0,
+   "max_amount": 30000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "EG"
+     ],
+     "help": "Always `EG` for this corridor.",
+     "fixed": "EG"
+    },
+    {
+     "name": "phone_number",
+     "label": "Phone number",
+     "required": true,
+     "minLength": 7,
+     "maxLength": 20
+    },
+    {
+     "name": "network_type",
+     "label": "Wallet Provider",
+     "required": true,
+     "enum": [
+      "VODAFONE CASH",
+      "ORANGE CASH",
+      "WE PAY",
+      "ETISALAT CASH",
+      "QAHERA CASH",
+      "PHONE CASH",
+      "ABK WALLET",
+      "AUDI2PAY",
+      "CASHATI",
+      "MA7FAZTY",
+      "BM WALLET",
+      "SMART WALLET",
+      "UB WALLET",
+      "AAIB PAY",
+      "QNB WALLET",
+      "E POCKET",
+      "MASARIFY 3ALTAYER",
+      "SUENZ CANAL BANK WALLET",
+      "JEBE",
+      "NBK WALLET",
+      "FLOUSY PHONE",
+      "VODACOM",
+      "VODAFONE",
+      "ORANGE",
+      "ETISALAT"
+     ]
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true
+    },
+    {
+     "name": "address",
+     "label": "Address",
+     "required": true
+    },
+    {
+     "name": "address_city",
+     "label": "Recipient city",
+     "required": true,
+     "minLength": 2,
+     "maxLength": 35
+    },
+    {
+     "name": "payment_purpose",
+     "label": "Payment purpose",
+     "required": true,
+     "enum": [
+      "Payment of exported goods",
+      "Utility Bills",
+      "Family Maintenance",
+      "Travel",
+      "Repayment of Loans",
+      "Insurance Premium",
+      "Education-related student expenses",
+      "Tax Payment"
+     ]
+    },
+    {
+     "name": "relationship",
+     "label": "Relationship to recipient",
+     "required": true,
+     "enum": [
+      "Family member",
+      "Friend",
+      "Business"
+     ]
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    }
+   ]
+  },
+  {
+   "key": "ETB_bank_account",
+   "currency": "ETB",
+   "destination": "bank_account",
+   "title": "ETB \u00b7 Bank Transfer",
+   "min_amount": 100.0,
+   "max_amount": 150000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "ET"
+     ],
+     "help": "Always `ET` for this corridor.",
+     "fixed": "ET"
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "account_number",
+     "label": "Account number",
+     "required": true,
+     "maxLength": 20
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    }
+   ]
+  },
+  {
+   "key": "ETB_mobile_money",
+   "currency": "ETB",
+   "destination": "mobile_money",
+   "title": "ETB \u00b7 Mobile Money",
+   "min_amount": 100.0,
+   "max_amount": 150000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "ET"
+     ],
+     "help": "Always `ET` for this corridor.",
+     "fixed": "ET"
+    },
+    {
+     "name": "network_type",
+     "label": "Network",
+     "required": true,
+     "enum": [
+      "SAFARICOM",
+      "TELEBIRR"
+     ]
+    },
+    {
+     "name": "account_number",
+     "label": "Phone number",
+     "required": true,
+     "minLength": 9,
+     "maxLength": 20,
+     "help": "Digits only."
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    }
+   ]
+  },
+  {
+   "key": "EUR_bank_account",
+   "currency": "EUR",
+   "destination": "bank_account",
+   "title": "EUR \u00b7 Send to a bank account",
+   "min_amount": 20.0,
+   "max_amount": 100000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "DE"
+     ],
+     "help": "Always `DE` for this corridor.",
+     "fixed": "DE"
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual",
+      "corporate"
+     ]
+    },
+    {
+     "name": "account_name",
+     "label": "Account Name",
+     "required": false,
+     "minLength": 3,
+     "maxLength": 60,
+     "help": "Required when `recipient_type` is `corporate`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "corporate"
+      ]
+     }
+    },
+    {
+     "name": "first_name",
+     "label": "First Name",
+     "required": false,
+     "minLength": 3,
+     "maxLength": 30,
+     "help": "Required when `recipient_type` is `individual`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "individual"
+      ]
+     }
+    },
+    {
+     "name": "last_name",
+     "label": "Last Name",
+     "required": false,
+     "minLength": 3,
+     "maxLength": 30,
+     "help": "Required when `recipient_type` is `individual`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "individual"
+      ]
+     }
+    },
+    {
+     "name": "iban",
+     "label": "Iban",
+     "required": true,
+     "minLength": 5,
+     "maxLength": 34
+    },
+    {
+     "name": "bank_name",
+     "label": "Bank name",
+     "required": true
+    }
+   ]
+  },
+  {
+   "key": "GBP_bank_account",
+   "currency": "GBP",
+   "destination": "bank_account",
+   "title": "GBP \u00b7 Send to a bank account",
+   "min_amount": 20.0,
+   "max_amount": 100000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "GB"
+     ],
+     "help": "Always `GB` for this corridor.",
+     "fixed": "GB"
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual",
+      "corporate"
+     ]
+    },
+    {
+     "name": "account_name",
+     "label": "Account Name",
+     "required": false,
+     "minLength": 3,
+     "maxLength": 60,
+     "help": "Required when `recipient_type` is `corporate`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "corporate"
+      ]
+     }
+    },
+    {
+     "name": "first_name",
+     "label": "First Name",
+     "required": false,
+     "minLength": 3,
+     "maxLength": 30,
+     "help": "Required when `recipient_type` is `individual`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "individual"
+      ]
+     }
+    },
+    {
+     "name": "last_name",
+     "label": "Last Name",
+     "required": false,
+     "minLength": 3,
+     "maxLength": 30,
+     "help": "Required when `recipient_type` is `individual`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "individual"
+      ]
+     }
+    },
+    {
+     "name": "account_number",
+     "label": "Account number",
+     "required": true,
+     "minLength": 8,
+     "maxLength": 8,
+     "help": "Digits only."
+    },
+    {
+     "name": "sort_code",
+     "label": "Sort code",
+     "required": true,
+     "minLength": 6,
+     "maxLength": 8,
+     "pattern": "^\\d{2}[- ]?\\d{2}[- ]?\\d{2}$",
+     "help": "XX-XX-XX."
+    }
+   ]
+  },
+  {
+   "key": "GHS_bank_account",
+   "currency": "GHS",
+   "destination": "bank_account",
+   "title": "GHS \u00b7 Send to a bank account",
+   "min_amount": 50.0,
+   "max_amount": 50000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "GH"
+     ],
+     "help": "Always `GH` for this corridor.",
+     "fixed": "GH"
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual",
+      "corporate"
+     ]
+    },
+    {
+     "name": "branch_code",
+     "label": "Bank branch",
+     "required": true,
+     "minLength": 8,
+     "maxLength": 11
+    },
+    {
+     "name": "account_number",
+     "label": "Account number",
+     "required": true,
+     "minLength": 8,
+     "maxLength": 20,
+     "help": "Digits only."
+    },
+    {
+     "name": "account_name",
+     "label": "Account name",
+     "required": true
+    }
+   ]
+  },
+  {
+   "key": "GHS_mobile_money",
+   "currency": "GHS",
+   "destination": "mobile_money",
+   "title": "GHS \u00b7 Send via Mobile Money",
+   "min_amount": 5.0,
+   "max_amount": 30000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "GH"
+     ],
+     "help": "Always `GH` for this corridor.",
+     "fixed": "GH"
+    },
+    {
+     "name": "network_type",
+     "label": "Network",
+     "required": true,
+     "enum": [
+      "VODAFONE",
+      "MTN",
+      "AIRTEL"
+     ]
+    },
+    {
+     "name": "account_number",
+     "label": "Phone number",
+     "required": true,
+     "minLength": 10,
+     "maxLength": 10,
+     "help": "Digits only."
+    },
+    {
+     "name": "account_name",
+     "label": "Account name",
+     "required": true
+    }
+   ]
+  },
+  {
+   "key": "IDR_bank_account",
+   "currency": "IDR",
+   "destination": "bank_account",
+   "title": "IDR \u00b7 Send to a bank account",
+   "min_amount": 10000.0,
+   "max_amount": 48585000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "ID"
+     ],
+     "help": "Always `ID` for this corridor.",
+     "fixed": "ID"
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "account_number",
+     "label": "Account number",
+     "required": true,
+     "minLength": 7,
+     "maxLength": 20,
+     "help": "Digits only."
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true
+    },
+    {
+     "name": "phone_number",
+     "label": "Phone number",
+     "required": true,
+     "minLength": 10,
+     "maxLength": 15
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    }
+   ]
+  },
+  {
+   "key": "IDR_mobile_money",
+   "currency": "IDR",
+   "destination": "mobile_money",
+   "title": "IDR \u00b7 Send via Mobile Money",
+   "min_amount": 110.0,
+   "max_amount": 48585000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "ID"
+     ],
+     "help": "Always `ID` for this corridor.",
+     "fixed": "ID"
+    },
+    {
+     "name": "phone_number",
+     "label": "Phone number",
+     "required": true,
+     "minLength": 7,
+     "maxLength": 20
+    },
+    {
+     "name": "account_type",
+     "label": "Account type",
+     "required": true,
+     "enum": [
+      "GOPAY",
+      "OVO",
+      "DANA",
+      "LINKAJA",
+      "SHOPEEPAY"
+     ]
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    }
+   ]
+  },
+  {
+   "key": "INR_bank_account",
+   "currency": "INR",
+   "destination": "bank_account",
+   "title": "INR \u00b7 Send to a bank account",
+   "min_amount": 110.0,
+   "max_amount": 1000000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "IN"
+     ],
+     "help": "Always `IN` for this corridor.",
+     "fixed": "IN"
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "branch_code",
+     "label": "Ifsc",
+     "required": true,
+     "minLength": 11,
+     "maxLength": 11
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual",
+      "corporate"
+     ]
+    },
+    {
+     "name": "account_number",
+     "label": "Account number",
+     "required": true,
+     "minLength": 7,
+     "maxLength": 20,
+     "help": "Digits only."
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true
+    },
+    {
+     "name": "email",
+     "label": "Email",
+     "required": true,
+     "minLength": 5,
+     "maxLength": 100,
+     "pattern": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+    },
+    {
+     "name": "phone_number",
+     "label": "Phone number",
+     "required": true,
+     "minLength": 7,
+     "maxLength": 15
+    },
+    {
+     "name": "address",
+     "label": "Recipient address",
+     "required": true
+    },
+    {
+     "name": "payment_purpose",
+     "label": "Payment purpose",
+     "required": true,
+     "enum": [
+      "family",
+      "medical",
+      "study",
+      "charity",
+      "property purchase",
+      "shares",
+      "investment",
+      "utility",
+      "taxes",
+      "tourism",
+      "travel tickets",
+      "savings/retirement",
+      "pension",
+      "payroll",
+      "physical goods",
+      "digital goods",
+      "supplier",
+      "services",
+      "capital contribution",
+      "rental",
+      "logistics",
+      "investment interest",
+      "disponibilidades",
+      "insurances",
+      "rewards",
+      "entertainment",
+      "public services",
+      "affiliation",
+      "recurring services",
+      "loans"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "INR_upi",
+   "currency": "INR",
+   "destination": "upi",
+   "title": "INR \u00b7 Send via UPI",
+   "min_amount": 110.0,
+   "max_amount": 100000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "IN"
+     ],
+     "help": "Always `IN` for this corridor.",
+     "fixed": "IN"
+    },
+    {
+     "name": "account_number",
+     "label": "UPI ID",
+     "required": true,
+     "minLength": 7,
+     "maxLength": 50,
+     "pattern": "^[a-zA-Z0-9.-]+@[a-zA-Z0-9]+$"
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true
+    },
+    {
+     "name": "email",
+     "label": "Email",
+     "required": true,
+     "minLength": 5,
+     "maxLength": 100,
+     "pattern": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+    },
+    {
+     "name": "phone_number",
+     "label": "Phone number",
+     "required": true,
+     "minLength": 7,
+     "maxLength": 15
+    },
+    {
+     "name": "account_type",
+     "label": "Account type",
+     "required": true,
+     "enum": [
+      "UPI"
+     ],
+     "help": "Always `UPI` for this corridor.",
+     "fixed": "UPI"
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    },
+    {
+     "name": "address",
+     "label": "Recipient address",
+     "required": true
+    }
+   ]
+  },
+  {
+   "key": "KES_bank_account",
+   "currency": "KES",
+   "destination": "bank_account",
+   "title": "KES \u00b7 Send to a bank account",
+   "min_amount": 300.0,
+   "max_amount": 150000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "KE"
+     ],
+     "help": "Rcipient country. Always `KE` for this corridor.",
+     "fixed": "KE"
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "branch_code",
+     "label": "Bank branch",
+     "required": true,
+     "minLength": 8,
+     "maxLength": 11
+    },
+    {
+     "name": "account_number",
+     "label": "Account number",
+     "required": true,
+     "minLength": 8,
+     "maxLength": 20,
+     "help": "Digits only."
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true,
+     "minLength": 2,
+     "maxLength": 50
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true,
+     "minLength": 2,
+     "maxLength": 50
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    }
+   ]
+  },
+  {
+   "key": "KES_mobile_money",
+   "currency": "KES",
+   "destination": "mobile_money",
+   "title": "KES \u00b7 Send via Mobile Money",
+   "min_amount": 300.0,
+   "max_amount": 100000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "KE"
+     ],
+     "help": "Always `KE` for this corridor.",
+     "fixed": "KE"
+    },
+    {
+     "name": "network_type",
+     "label": "Network",
+     "required": true,
+     "enum": [
+      "SAFARICOM",
+      "AIRTEL"
+     ]
+    },
+    {
+     "name": "account_number",
+     "label": "Phone number",
+     "required": true,
+     "minLength": 10,
+     "maxLength": 20,
+     "help": "Digits only."
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true,
+     "minLength": 2,
+     "maxLength": 50
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true,
+     "minLength": 2,
+     "maxLength": 50
+    }
+   ]
+  },
+  {
+   "key": "MAD_bank_account",
+   "currency": "MAD",
+   "destination": "bank_account",
+   "title": "MAD \u00b7 Send to a bank account",
+   "min_amount": 110.0,
+   "max_amount": 90000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "MA"
+     ],
+     "help": "Always `MA` for this corridor.",
+     "fixed": "MA"
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "account_number",
+     "label": "Account number (RIB)",
+     "required": true,
+     "minLength": 24,
+     "maxLength": 24,
+     "help": "Digits only."
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true
+    },
+    {
+     "name": "address",
+     "label": "Recipient address",
+     "required": true
+    },
+    {
+     "name": "payment_purpose",
+     "label": "Payment purpose",
+     "required": true,
+     "enum": [
+      "Payment of exported goods",
+      "Utility Bills",
+      "Family Maintenance",
+      "Travel",
+      "Repayment of Loans",
+      "Insurance Premium",
+      "Education-related student expenses",
+      "Tax Payment",
+      "Donations",
+      "Salary"
+     ]
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    }
+   ]
+  },
+  {
+   "key": "MXN_bank_account",
+   "currency": "MXN",
+   "destination": "bank_account",
+   "title": "MXN \u00b7 Send to a bank account",
+   "min_amount": 10.0,
+   "max_amount": 180000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "MX"
+     ],
+     "help": "Always `MX` for this corridor.",
+     "fixed": "MX"
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual",
+      "corporate"
+     ]
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": false,
+     "help": "Required when `recipient_type` is `individual`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "individual"
+      ]
+     }
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": false,
+     "help": "Required when `recipient_type` is `individual`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "individual"
+      ]
+     }
+    },
+    {
+     "name": "document_type",
+     "label": "Document type",
+     "required": false,
+     "enum": [
+      "curp",
+      "passport"
+     ],
+     "help": "Required when `recipient_type` is `individual`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "individual"
+      ]
+     }
+    },
+    {
+     "name": "document_number",
+     "label": "Document number",
+     "required": false,
+     "help": "Required when `recipient_type` is `individual` or `corporate`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "individual",
+       "corporate"
+      ]
+     }
+    },
+    {
+     "name": "account_name",
+     "label": "Business name",
+     "required": false,
+     "help": "Required when `recipient_type` is `corporate`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "corporate"
+      ]
+     }
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "account_number",
+     "label": "CLABE (bank account number)",
+     "required": true,
+     "minLength": 18,
+     "maxLength": 18,
+     "help": "Digits only."
+    },
+    {
+     "name": "address",
+     "label": "Recipient address",
+     "required": true
+    },
+    {
+     "name": "address_city",
+     "label": "Recipient city",
+     "required": true
+    }
+   ]
+  },
+  {
+   "key": "MYR_bank_account",
+   "currency": "MYR",
+   "destination": "bank_account",
+   "title": "MYR \u00b7 Bank Transfer",
+   "min_amount": 5.0,
+   "max_amount": 35000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "MY"
+     ],
+     "help": "Always `MY` for this corridor.",
+     "fixed": "MY"
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "account_number",
+     "label": "Account number",
+     "required": true,
+     "minLength": 10,
+     "maxLength": 22
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    }
+   ]
+  },
+  {
+   "key": "MYR_mobile_money",
+   "currency": "MYR",
+   "destination": "mobile_money",
+   "title": "MYR \u00b7 Touch n Go",
+   "min_amount": 5.0,
+   "max_amount": 35000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "MY"
+     ],
+     "help": "Always `MY` for this corridor.",
+     "fixed": "MY"
+    },
+    {
+     "name": "network_type",
+     "label": "Wallet type",
+     "required": true,
+     "enum": [
+      "TOUCHNGO"
+     ],
+     "help": "Always `TOUCHNGO` for this corridor.",
+     "fixed": "TOUCHNGO"
+    },
+    {
+     "name": "account_number",
+     "label": "Wallet ID",
+     "required": true,
+     "maxLength": 45
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    }
+   ]
+  },
+  {
+   "key": "NGN_bank_account",
+   "currency": "NGN",
+   "destination": "bank_account",
+   "title": "NGN \u00b7 Send to a bank account",
+   "min_amount": 100.0,
+   "max_amount": 10000000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "NG"
+     ],
+     "help": "Always `NG` for this corridor.",
+     "fixed": "NG"
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "account_number",
+     "label": "Account number",
+     "required": true,
+     "minLength": 10,
+     "maxLength": 10,
+     "help": "Digits only."
+    },
+    {
+     "name": "account_name",
+     "label": "Account name",
+     "required": false
+    }
+   ]
+  },
+  {
+   "key": "PHP_bank_account",
+   "currency": "PHP",
+   "destination": "bank_account",
+   "title": "PHP \u00b7 Send to a bank account",
+   "min_amount": 1.0,
+   "max_amount": 175101.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "PH"
+     ],
+     "help": "Always `PH` for this corridor.",
+     "fixed": "PH"
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "branch_code",
+     "label": "Branch code",
+     "required": true
+    },
+    {
+     "name": "account_type",
+     "label": "Account type",
+     "required": true,
+     "enum": [
+      "S",
+      "C"
+     ]
+    },
+    {
+     "name": "account_number",
+     "label": "Account number",
+     "required": true,
+     "minLength": 7,
+     "maxLength": 20,
+     "help": "Digits only."
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true
+    },
+    {
+     "name": "phone_number",
+     "label": "Phone number",
+     "required": true,
+     "minLength": 7,
+     "maxLength": 15
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    }
+   ]
+  },
+  {
+   "key": "PHP_mobile_money",
+   "currency": "PHP",
+   "destination": "mobile_money",
+   "title": "PHP \u00b7 Send via Mobile Money",
+   "min_amount": 2.0,
+   "max_amount": 175101.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "PH"
+     ],
+     "help": "Always `PH` for this corridor.",
+     "fixed": "PH"
+    },
+    {
+     "name": "phone_number",
+     "label": "Phone number",
+     "required": true,
+     "minLength": 7,
+     "maxLength": 20
+    },
+    {
+     "name": "account_type",
+     "label": "Account type",
+     "required": true,
+     "enum": [
+      "PAYMAYA",
+      "GCASH",
+      "COINS",
+      "GRABPAY",
+      "STARPAY",
+      "TAYOCASH",
+      "PALAWAYPAY",
+      "CBCI",
+      "LULU",
+      "USSC",
+      "ZYBI"
+     ]
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    }
+   ]
+  },
+  {
+   "key": "RWF_bank_account",
+   "currency": "RWF",
+   "destination": "bank_account",
+   "title": "RWF \u00b7 Bank Transfer",
+   "min_amount": 1000.0,
+   "max_amount": 5000000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "RW"
+     ],
+     "help": "Always `RW` for this corridor.",
+     "fixed": "RW"
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "account_number",
+     "label": "Account number",
+     "required": true,
+     "maxLength": 20
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    }
+   ]
+  },
+  {
+   "key": "SAR_bank_account",
+   "currency": "SAR",
+   "destination": "bank_account",
+   "title": "SAR \u00b7 Bank Transfer",
+   "min_amount": 10.0,
+   "max_amount": 20000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "SA"
+     ],
+     "help": "Always `SA` for this corridor.",
+     "fixed": "SA"
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "account_number",
+     "label": "IBAN",
+     "required": true,
+     "minLength": 24,
+     "maxLength": 24
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "address",
+     "label": "Street address",
+     "required": true,
+     "maxLength": 35
+    },
+    {
+     "name": "address_city",
+     "label": "City",
+     "required": true,
+     "maxLength": 35
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    }
+   ]
+  },
+  {
+   "key": "THB_bank_account",
+   "currency": "THB",
+   "destination": "bank_account",
+   "title": "THB \u00b7 Bank Transfer",
+   "min_amount": 10.0,
+   "max_amount": 49999.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "TH"
+     ],
+     "help": "Always `TH` for this corridor.",
+     "fixed": "TH"
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "account_number",
+     "label": "Account number",
+     "required": true,
+     "maxLength": 45
+    },
+    {
+     "name": "account_type",
+     "label": "Account type",
+     "required": true,
+     "enum": [
+      "SAVINGS",
+      "CHECKING"
+     ]
+    },
+    {
+     "name": "phone_number",
+     "label": "Phone number",
+     "required": true,
+     "maxLength": 15
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    }
+   ]
+  },
+  {
+   "key": "THB_mobile_money",
+   "currency": "THB",
+   "destination": "mobile_money",
+   "title": "THB \u00b7 TrueMoney",
+   "min_amount": 10.0,
+   "max_amount": 49999.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "TH"
+     ],
+     "help": "Always `TH` for this corridor.",
+     "fixed": "TH"
+    },
+    {
+     "name": "network_type",
+     "label": "Network type",
+     "required": true,
+     "enum": [
+      "TRUEMONEY"
+     ],
+     "help": "Always `TRUEMONEY` for this corridor.",
+     "fixed": "TRUEMONEY"
+    },
+    {
+     "name": "phone_number",
+     "label": "Phone number",
+     "required": true,
+     "maxLength": 15,
+     "pattern": "^\\+?[0-9]{9,14}$"
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    }
+   ]
+  },
+  {
+   "key": "TRY_bank_account",
+   "currency": "TRY",
+   "destination": "bank_account",
+   "title": "TRY \u00b7 Bank Transfer",
+   "min_amount": 10.0,
+   "max_amount": 200000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "TR"
+     ],
+     "help": "Always `TR` for this corridor.",
+     "fixed": "TR"
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "account_number",
+     "label": "IBAN",
+     "required": true,
+     "minLength": 26,
+     "maxLength": 26
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "phone_number",
+     "label": "Phone number",
+     "required": true,
+     "minLength": 7,
+     "maxLength": 20
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    }
+   ]
+  },
+  {
+   "key": "TZS_bank_account",
+   "currency": "TZS",
+   "destination": "bank_account",
+   "title": "TZS \u00b7 Send to a bank account",
+   "min_amount": 1000.0,
+   "max_amount": 1000000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "TZ"
+     ],
+     "help": "Always `TZ` for this corridor.",
+     "fixed": "TZ"
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "account_number",
+     "label": "Account number",
+     "required": true,
+     "minLength": 8,
+     "maxLength": 20,
+     "help": "Digits only."
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    },
+    {
+     "name": "payment_purpose",
+     "label": "Payment purpose",
+     "required": true,
+     "enum": [
+      "Family Maintenance",
+      "Payment of exported goods",
+      "Utility Bills",
+      "Repayment of Loans",
+      "Donations",
+      "Salary"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "TZS_mobile_money",
+   "currency": "TZS",
+   "destination": "mobile_money",
+   "title": "TZS \u00b7 Send via Mobile Money",
+   "min_amount": 2500.0,
+   "max_amount": 10000000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "TZ"
+     ],
+     "help": "Always `TZ` for this corridor.",
+     "fixed": "TZ"
+    },
+    {
+     "name": "network_type",
+     "label": "Network",
+     "required": true,
+     "enum": [
+      "VODACOM",
+      "AIRTEL",
+      "TIGO"
+     ]
+    },
+    {
+     "name": "account_number",
+     "label": "Phone number",
+     "required": true,
+     "minLength": 9,
+     "maxLength": 13,
+     "pattern": "^(\\+?255|0)?[67][0-9]{8}$"
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true
+    },
+    {
+     "name": "payment_purpose",
+     "label": "Payment purpose",
+     "required": true,
+     "enum": [
+      "Family Maintenance",
+      "Payment of exported goods",
+      "Utility Bills",
+      "Repayment of Loans",
+      "Donations",
+      "Salary"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "UGX_mobile_money",
+   "currency": "UGX",
+   "destination": "mobile_money",
+   "title": "UGX \u00b7 Send via Mobile Money",
+   "min_amount": 8000.0,
+   "max_amount": 3000000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "UG"
+     ],
+     "help": "Always `UG` for this corridor.",
+     "fixed": "UG"
+    },
+    {
+     "name": "network_type",
+     "label": "Network",
+     "required": true,
+     "enum": [
+      "MTN",
+      "AIRTEL"
+     ]
+    },
+    {
+     "name": "account_number",
+     "label": "Phone number",
+     "required": true,
+     "minLength": 9,
+     "maxLength": 13,
+     "help": "Digits only."
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true
+    },
+    {
+     "name": "payment_purpose",
+     "label": "Payment purpose",
+     "required": true,
+     "enum": [
+      "Payment of exported goods",
+      "Utility Bills",
+      "Family Maintenance",
+      "Travel",
+      "Repayment of Loans",
+      "Insurance Premium",
+      "Education-related student expenses",
+      "Tax Payment",
+      "Donations",
+      "Salary"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "USD_bank_account_ACH",
+   "currency": "USD",
+   "destination": "bank_account",
+   "title": "USD \u00b7 Fedwire \u00b7 ACH",
+   "min_amount": 10.0,
+   "max_amount": 100000.0,
+   "fields": [
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual",
+      "corporate"
+     ]
+    },
+    {
+     "name": "account_name",
+     "label": "Account Name",
+     "required": false,
+     "minLength": 3,
+     "maxLength": 35,
+     "pattern": "^[A-Za-z0-9 .,()_'-]+$",
+     "help": "Required when `recipient_type` is `corporate`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "corporate"
+      ]
+     }
+    },
+    {
+     "name": "first_name",
+     "label": "First Name",
+     "required": false,
+     "minLength": 2,
+     "maxLength": 30,
+     "pattern": "^[A-Za-z0-9 .,()_'-]+$",
+     "help": "Required when `recipient_type` is `individual`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "individual"
+      ]
+     }
+    },
+    {
+     "name": "last_name",
+     "label": "Last Name",
+     "required": false,
+     "minLength": 2,
+     "maxLength": 30,
+     "pattern": "^[A-Za-z0-9 .,()_'-]+$",
+     "help": "Required when `recipient_type` is `individual`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "individual"
+      ]
+     }
+    },
+    {
+     "name": "payment_purpose",
+     "label": "Payment purpose",
+     "required": false,
+     "help": "Required when `recipient_type` is `individual` or `corporate`. When `recipient_type` is `individual`: one of `Medical Treatment`, `Purchase of Residential Property`, `Insurance Claims Payment`, `Information Service Charges`, `Payment of exported goods`, `Transfer to own account`, `Hotel Accommodation`, `Utility Bills`, `Payment of Property Rental`, `Mutual Fund Investment`, `Advertising and Public relations-related expenses`, `Representative office expenses`, `Delivery fees for goods`, `Emigration Consultancy Fees`, `Family Maintenance`, `Travel`, `Repayment of Loans`, `Insurance Premium`, `Investment in Shares`, `Royalty fees trademark fees patent fees and copyright fees`, `Construction costs or expenses`, `General Goods Trades - Offline trade`, `Education-related student expenses`, `Tax Payment`, `Product indemnity insurance`, `Fees for brokers front end fee commitment fee guarantee fee and custodian fee`, `Transportation fees for goods`, `Payment to customers of PSP`, `Transfer to Cryptocurrency Exchanges`, `Refund` or `Other`. When `recipient_type` is `corporate`: one of `Medical Treatment`, `Donations`, `Purchase of Residential Property`, `Insurance Claims Payment`, `Information Service Charges`, `Payment of exported goods`, `Transfer to own account`, `Hotel Accommodation`, `Utility Bills`, `Payment of Property Rental`, `Mutual Fund Investment`, `Advertising and Public relations-related expenses`, `Representative office expenses`, `Delivery fees for goods`, `Emigration Consultancy Fees`, `Family Maintenance`, `Travel`, `Repayment of Loans`, `Insurance Premium`, `Investment in Shares`, `Royalty fees trademark fees patent fees and copyright fees`, `Construction costs or expenses`, `General Goods Trades - Offline trade`, `Education-related student expenses`, `Tax Payment`, `Product indemnity insurance`, `Fees for brokers front end fee commitment fee guarantee fee and custodian fee`, `Transportation fees for goods`, `Payment to customers of PSP`, `Transfer to Cryptocurrency Exchanges`, `Refund` or `Other`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "individual",
+       "corporate"
+      ]
+     }
+    },
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "US"
+     ],
+     "fixed": "US"
+    },
+    {
+     "name": "scheme",
+     "label": "Scheme",
+     "required": true,
+     "enum": [
+      "ACH"
+     ],
+     "fixed": "ACH"
+    },
+    {
+     "name": "routing_number",
+     "label": "Routing Number",
+     "required": false,
+     "minLength": 9,
+     "maxLength": 9,
+     "pattern": "^[0-9]{9}$",
+     "help": "Required when `scheme` is `ACH`.",
+     "required_when": {
+      "field": "scheme",
+      "values": [
+       "ACH"
+      ]
+     }
+    },
+    {
+     "name": "bank_name",
+     "label": "Bank name",
+     "required": true
+    },
+    {
+     "name": "account_number",
+     "label": "Account number",
+     "required": true,
+     "minLength": 1,
+     "maxLength": 30,
+     "pattern": "^([0-9]+|[A-Za-z0-9]*([A-Za-z][A-Za-z0-9]*[0-9]|[0-9][A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]*)$"
+    },
+    {
+     "name": "account_type",
+     "label": "Account type",
+     "required": true,
+     "enum": [
+      "checking",
+      "saving",
+      "current"
+     ]
+    },
+    {
+     "name": "address",
+     "label": "Recipient street address",
+     "required": true,
+     "minLength": 3,
+     "maxLength": 35,
+     "pattern": "^[0-9]+[A-Za-z]?(?:[-/][0-9]+[A-Za-z]?)?\\b[\\x20-\\x7E]*$",
+     "help": "Street address starting with the house number, e.g. 108 W 13th St. No P.O. Box or bank name."
+    },
+    {
+     "name": "address_city",
+     "label": "Recipient city",
+     "required": true,
+     "minLength": 2,
+     "maxLength": 35
+    },
+    {
+     "name": "address_state",
+     "label": "Recipient state",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "postal_code",
+     "label": "Recipient zip code",
+     "required": true,
+     "pattern": "^(\\d{3,10}(-\\d{3,5})?)$|^([A-Z\\d]{1,3}\\s?\\d[A-Z\\d]{1,3})$"
+    }
+   ]
+  },
+  {
+   "key": "USD_bank_account_FEDNOW",
+   "currency": "USD",
+   "destination": "bank_account",
+   "title": "USD \u00b7 Fedwire \u00b7 FedNow",
+   "min_amount": 10.0,
+   "max_amount": 100000.0,
+   "fields": [
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual",
+      "corporate"
+     ]
+    },
+    {
+     "name": "account_name",
+     "label": "Account Name",
+     "required": false,
+     "minLength": 3,
+     "maxLength": 35,
+     "pattern": "^[A-Za-z0-9 .,()_'-]+$",
+     "help": "Required when `recipient_type` is `corporate`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "corporate"
+      ]
+     }
+    },
+    {
+     "name": "first_name",
+     "label": "First Name",
+     "required": false,
+     "minLength": 2,
+     "maxLength": 30,
+     "pattern": "^[A-Za-z0-9 .,()_'-]+$",
+     "help": "Required when `recipient_type` is `individual`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "individual"
+      ]
+     }
+    },
+    {
+     "name": "last_name",
+     "label": "Last Name",
+     "required": false,
+     "minLength": 2,
+     "maxLength": 30,
+     "pattern": "^[A-Za-z0-9 .,()_'-]+$",
+     "help": "Required when `recipient_type` is `individual`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "individual"
+      ]
+     }
+    },
+    {
+     "name": "payment_purpose",
+     "label": "Payment purpose",
+     "required": false,
+     "help": "Required when `recipient_type` is `individual` or `corporate`. When `recipient_type` is `individual`: one of `Medical Treatment`, `Purchase of Residential Property`, `Insurance Claims Payment`, `Information Service Charges`, `Payment of exported goods`, `Transfer to own account`, `Hotel Accommodation`, `Utility Bills`, `Payment of Property Rental`, `Mutual Fund Investment`, `Advertising and Public relations-related expenses`, `Representative office expenses`, `Delivery fees for goods`, `Emigration Consultancy Fees`, `Family Maintenance`, `Travel`, `Repayment of Loans`, `Insurance Premium`, `Investment in Shares`, `Royalty fees trademark fees patent fees and copyright fees`, `Construction costs or expenses`, `General Goods Trades - Offline trade`, `Education-related student expenses`, `Tax Payment`, `Product indemnity insurance`, `Fees for brokers front end fee commitment fee guarantee fee and custodian fee`, `Transportation fees for goods`, `Payment to customers of PSP`, `Transfer to Cryptocurrency Exchanges`, `Refund` or `Other`. When `recipient_type` is `corporate`: one of `Medical Treatment`, `Donations`, `Purchase of Residential Property`, `Insurance Claims Payment`, `Information Service Charges`, `Payment of exported goods`, `Transfer to own account`, `Hotel Accommodation`, `Utility Bills`, `Payment of Property Rental`, `Mutual Fund Investment`, `Advertising and Public relations-related expenses`, `Representative office expenses`, `Delivery fees for goods`, `Emigration Consultancy Fees`, `Family Maintenance`, `Travel`, `Repayment of Loans`, `Insurance Premium`, `Investment in Shares`, `Royalty fees trademark fees patent fees and copyright fees`, `Construction costs or expenses`, `General Goods Trades - Offline trade`, `Education-related student expenses`, `Tax Payment`, `Product indemnity insurance`, `Fees for brokers front end fee commitment fee guarantee fee and custodian fee`, `Transportation fees for goods`, `Payment to customers of PSP`, `Transfer to Cryptocurrency Exchanges`, `Refund` or `Other`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "individual",
+       "corporate"
+      ]
+     }
+    },
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "US"
+     ],
+     "fixed": "US"
+    },
+    {
+     "name": "scheme",
+     "label": "Scheme",
+     "required": true,
+     "enum": [
+      "FEDNOW"
+     ],
+     "fixed": "FEDNOW"
+    },
+    {
+     "name": "routing_number",
+     "label": "Routing Number",
+     "required": false,
+     "minLength": 9,
+     "maxLength": 9,
+     "pattern": "^[0-9]{9}$",
+     "help": "Required when `scheme` is `FEDNOW`.",
+     "required_when": {
+      "field": "scheme",
+      "values": [
+       "FEDNOW"
+      ]
+     }
+    },
+    {
+     "name": "bank_name",
+     "label": "Bank name",
+     "required": true
+    },
+    {
+     "name": "account_number",
+     "label": "Account number",
+     "required": true,
+     "minLength": 1,
+     "maxLength": 30,
+     "pattern": "^([0-9]+|[A-Za-z0-9]*([A-Za-z][A-Za-z0-9]*[0-9]|[0-9][A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]*)$"
+    },
+    {
+     "name": "account_type",
+     "label": "Account type",
+     "required": true,
+     "enum": [
+      "checking",
+      "saving",
+      "current"
+     ]
+    },
+    {
+     "name": "address",
+     "label": "Recipient street address",
+     "required": true,
+     "minLength": 3,
+     "maxLength": 35,
+     "pattern": "^[0-9]+[A-Za-z]?(?:[-/][0-9]+[A-Za-z]?)?\\b[\\x20-\\x7E]*$",
+     "help": "Street address starting with the house number, e.g. 108 W 13th St. No P.O. Box or bank name."
+    },
+    {
+     "name": "address_city",
+     "label": "Recipient city",
+     "required": true,
+     "minLength": 2,
+     "maxLength": 35
+    },
+    {
+     "name": "address_state",
+     "label": "Recipient state",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "postal_code",
+     "label": "Recipient zip code",
+     "required": true,
+     "pattern": "^(\\d{3,10}(-\\d{3,5})?)$|^([A-Z\\d]{1,3}\\s?\\d[A-Z\\d]{1,3})$"
+    }
+   ]
+  },
+  {
+   "key": "USD_bank_account_WIRE",
+   "currency": "USD",
+   "destination": "bank_account",
+   "title": "USD \u00b7 Fedwire \u00b7 Wire",
+   "min_amount": 50.0,
+   "max_amount": 100000.0,
+   "fields": [
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual",
+      "corporate"
+     ]
+    },
+    {
+     "name": "account_name",
+     "label": "Account Name",
+     "required": false,
+     "minLength": 3,
+     "maxLength": 35,
+     "pattern": "^[A-Za-z0-9 .,()_'-]+$",
+     "help": "Required when `recipient_type` is `corporate`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "corporate"
+      ]
+     }
+    },
+    {
+     "name": "first_name",
+     "label": "First Name",
+     "required": false,
+     "minLength": 2,
+     "maxLength": 30,
+     "pattern": "^[A-Za-z0-9 .,()_'-]+$",
+     "help": "Required when `recipient_type` is `individual`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "individual"
+      ]
+     }
+    },
+    {
+     "name": "last_name",
+     "label": "Last Name",
+     "required": false,
+     "minLength": 2,
+     "maxLength": 30,
+     "pattern": "^[A-Za-z0-9 .,()_'-]+$",
+     "help": "Required when `recipient_type` is `individual`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "individual"
+      ]
+     }
+    },
+    {
+     "name": "payment_purpose",
+     "label": "Payment purpose",
+     "required": false,
+     "help": "Required when `recipient_type` is `individual` or `corporate`. When `recipient_type` is `individual`: one of `Medical Treatment`, `Purchase of Residential Property`, `Insurance Claims Payment`, `Information Service Charges`, `Payment of exported goods`, `Transfer to own account`, `Hotel Accommodation`, `Utility Bills`, `Payment of Property Rental`, `Mutual Fund Investment`, `Advertising and Public relations-related expenses`, `Representative office expenses`, `Delivery fees for goods`, `Emigration Consultancy Fees`, `Family Maintenance`, `Travel`, `Repayment of Loans`, `Insurance Premium`, `Investment in Shares`, `Royalty fees trademark fees patent fees and copyright fees`, `Construction costs or expenses`, `General Goods Trades - Offline trade`, `Education-related student expenses`, `Tax Payment`, `Product indemnity insurance`, `Fees for brokers front end fee commitment fee guarantee fee and custodian fee`, `Transportation fees for goods`, `Payment to customers of PSP`, `Transfer to Cryptocurrency Exchanges`, `Refund` or `Other`. When `recipient_type` is `corporate`: one of `Medical Treatment`, `Donations`, `Purchase of Residential Property`, `Insurance Claims Payment`, `Information Service Charges`, `Payment of exported goods`, `Transfer to own account`, `Hotel Accommodation`, `Utility Bills`, `Payment of Property Rental`, `Mutual Fund Investment`, `Advertising and Public relations-related expenses`, `Representative office expenses`, `Delivery fees for goods`, `Emigration Consultancy Fees`, `Family Maintenance`, `Travel`, `Repayment of Loans`, `Insurance Premium`, `Investment in Shares`, `Royalty fees trademark fees patent fees and copyright fees`, `Construction costs or expenses`, `General Goods Trades - Offline trade`, `Education-related student expenses`, `Tax Payment`, `Product indemnity insurance`, `Fees for brokers front end fee commitment fee guarantee fee and custodian fee`, `Transportation fees for goods`, `Payment to customers of PSP`, `Transfer to Cryptocurrency Exchanges`, `Refund` or `Other`.",
+     "required_when": {
+      "field": "recipient_type",
+      "values": [
+       "individual",
+       "corporate"
+      ]
+     }
+    },
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "US"
+     ],
+     "fixed": "US"
+    },
+    {
+     "name": "scheme",
+     "label": "Scheme",
+     "required": true,
+     "enum": [
+      "WIRE"
+     ],
+     "fixed": "WIRE"
+    },
+    {
+     "name": "routing_number",
+     "label": "Routing Number",
+     "required": false,
+     "minLength": 9,
+     "maxLength": 9,
+     "pattern": "^[0-9]{9}$",
+     "help": "Required when `scheme` is `WIRE`.",
+     "required_when": {
+      "field": "scheme",
+      "values": [
+       "WIRE"
+      ]
+     }
+    },
+    {
+     "name": "bank_name",
+     "label": "Bank name",
+     "required": true
+    },
+    {
+     "name": "account_number",
+     "label": "Account number",
+     "required": true,
+     "minLength": 1,
+     "maxLength": 30,
+     "pattern": "^([0-9]+|[A-Za-z0-9]*([A-Za-z][A-Za-z0-9]*[0-9]|[0-9][A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]*)$"
+    },
+    {
+     "name": "account_type",
+     "label": "Account type",
+     "required": true,
+     "enum": [
+      "checking",
+      "saving",
+      "current"
+     ]
+    },
+    {
+     "name": "address",
+     "label": "Recipient street address",
+     "required": true,
+     "minLength": 3,
+     "maxLength": 35,
+     "pattern": "^[0-9]+[A-Za-z]?(?:[-/][0-9]+[A-Za-z]?)?\\b[\\x20-\\x7E]*$",
+     "help": "Street address starting with the house number, e.g. 108 W 13th St. No P.O. Box or bank name."
+    },
+    {
+     "name": "address_city",
+     "label": "Recipient city",
+     "required": true,
+     "minLength": 2,
+     "maxLength": 35
+    },
+    {
+     "name": "address_state",
+     "label": "Recipient state",
+     "required": true,
+     "maxLength": 50
+    },
+    {
+     "name": "postal_code",
+     "label": "Recipient zip code",
+     "required": true,
+     "pattern": "^(\\d{3,10}(-\\d{3,5})?)$|^([A-Z\\d]{1,3}\\s?\\d[A-Z\\d]{1,3})$"
+    }
+   ]
+  },
+  {
+   "key": "USDC_wallet_address",
+   "currency": "USDC",
+   "destination": "wallet_address",
+   "title": "USDC \u00b7 Send via Stablecoins",
+   "min_amount": 1.0,
+   "max_amount": 10000.0,
+   "fields": [
+    {
+     "name": "network",
+     "label": "Network",
+     "required": true,
+     "enum": [
+      "BEP20",
+      "SPL"
+     ]
+    },
+    {
+     "name": "wallet_address",
+     "label": "Wallet address",
+     "required": true
+    },
+    {
+     "name": "label",
+     "label": "Wallet nickname",
+     "required": false
+    }
+   ]
+  },
+  {
+   "key": "USDT_wallet_address",
+   "currency": "USDT",
+   "destination": "wallet_address",
+   "title": "USDT \u00b7 Send via Stablecoins",
+   "min_amount": 1.0,
+   "max_amount": 10000.0,
+   "fields": [
+    {
+     "name": "network",
+     "label": "Network",
+     "required": true,
+     "enum": [
+      "TRC20",
+      "BEP20"
+     ]
+    },
+    {
+     "name": "wallet_address",
+     "label": "Wallet address",
+     "required": true
+    },
+    {
+     "name": "label",
+     "label": "Wallet nickname",
+     "required": false
+    }
+   ]
+  },
+  {
+   "key": "UYU_bank_account",
+   "currency": "UYU",
+   "destination": "bank_account",
+   "title": "UYU \u00b7 Bank Transfer",
+   "min_amount": 50.0,
+   "max_amount": 390000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "UY"
+     ],
+     "help": "Always `UY` for this corridor.",
+     "fixed": "UY"
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "branch_code",
+     "label": "Bank branch",
+     "required": false,
+     "minLength": 1,
+     "maxLength": 20,
+     "help": "Required when `bank_code` is `137`. Digits only.",
+     "required_when": {
+      "field": "bank_code",
+      "values": [
+       "137"
+      ]
+     }
+    },
+    {
+     "name": "account_number",
+     "label": "Account number",
+     "required": true,
+     "minLength": 7,
+     "maxLength": 20,
+     "help": "Digits only."
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true
+    },
+    {
+     "name": "document_number",
+     "label": "Document number",
+     "required": true,
+     "minLength": 8,
+     "maxLength": 12
+    },
+    {
+     "name": "account_type",
+     "label": "Account type",
+     "required": true,
+     "enum": [
+      "S",
+      "C"
+     ]
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    }
+   ]
+  },
+  {
+   "key": "XAF_mobile_money",
+   "currency": "XAF",
+   "destination": "mobile_money",
+   "title": "XAF \u00b7 Send via Mobile Money",
+   "min_amount": 500.0,
+   "max_amount": 400000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "CM"
+     ],
+     "help": "Always `CM` for this corridor.",
+     "fixed": "CM"
+    },
+    {
+     "name": "network_type",
+     "label": "Network",
+     "required": true,
+     "enum": [
+      "ORANGE",
+      "MTN"
+     ]
+    },
+    {
+     "name": "account_number",
+     "label": "Phone Number",
+     "required": true,
+     "minLength": 9,
+     "maxLength": 9,
+     "help": "Digits only."
+    },
+    {
+     "name": "first_name",
+     "label": "First Name",
+     "required": true
+    },
+    {
+     "name": "last_name",
+     "label": "Last Name",
+     "required": true
+    },
+    {
+     "name": "source_of_funds",
+     "label": "Source of funds",
+     "required": true,
+     "enum": [
+      "SALARY",
+      "BUSINESS_INCOME",
+      "SAVINGS",
+      "PENSION",
+      "INVESTMENT_INCOME",
+      "INHERITANCE",
+      "GIFT",
+      "LOAN",
+      "ASSET_SALE",
+      "LOTTERY_WINNINGS",
+      "GOVERNMENT",
+      "NGO",
+      "OTHER"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "XOF_bank_account",
+   "currency": "XOF",
+   "destination": "bank_account",
+   "title": "XOF \u00b7 Bank account",
+   "min_amount": 1000.0,
+   "max_amount": 1500000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "SN",
+      "CI"
+     ]
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "branch_code",
+     "label": "SWIFT Code",
+     "required": true,
+     "minLength": 8,
+     "maxLength": 11
+    },
+    {
+     "name": "account_number",
+     "label": "Account Number (IBAN)",
+     "required": true,
+     "minLength": 28,
+     "maxLength": 28
+    },
+    {
+     "name": "first_name",
+     "label": "First Name",
+     "required": true
+    },
+    {
+     "name": "last_name",
+     "label": "Last Name",
+     "required": true
+    },
+    {
+     "name": "source_of_funds",
+     "label": "Source of funds",
+     "required": true,
+     "enum": [
+      "SALARY",
+      "BUSINESS_INCOME",
+      "SAVINGS",
+      "PENSION",
+      "INVESTMENT_INCOME",
+      "INHERITANCE",
+      "GIFT",
+      "LOAN",
+      "ASSET_SALE",
+      "LOTTERY_WINNINGS",
+      "GOVERNMENT",
+      "NGO",
+      "OTHER"
+     ]
+    },
+    {
+     "name": "payment_purpose",
+     "label": "Payment purpose",
+     "required": true,
+     "enum": [
+      "Family Maintenance",
+      "Payment of exported goods",
+      "Utility Bills",
+      "Repayment of Loans",
+      "Donations",
+      "Salary"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "XOF_mobile_money",
+   "currency": "XOF",
+   "destination": "mobile_money",
+   "title": "XOF \u00b7 Send via Mobile Money",
+   "min_amount": null,
+   "max_amount": null,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "SN",
+      "CI",
+      "BJ",
+      "TG"
+     ]
+    },
+    {
+     "name": "network_type",
+     "label": "Network",
+     "required": false,
+     "help": "Required when `bank_country_code` is `SN`, `CI`, `BJ` or `TG`. When `bank_country_code` is `SN`: one of `EMONEY`, `FREE`, `EXPRESSO`, `ORANGE`, `WAVE` or `WIZALLMONEY`. When `bank_country_code` is `CI`: one of `MOOV`, `MTN` or `ORANGE`. When `bank_country_code` is `BJ`: one of `MTN` or `MOOV`. When `bank_country_code` is `TG`: one of `MOOV` or `TMONEY`.",
+     "required_when": {
+      "field": "bank_country_code",
+      "values": [
+       "SN",
+       "CI",
+       "BJ",
+       "TG"
+      ]
+     }
+    },
+    {
+     "name": "account_number",
+     "label": "Phone Number",
+     "required": false,
+     "help": "Required when `bank_country_code` is `SN`, `CI`, `BJ` or `TG`. When `bank_country_code` is `SN`: exactly 9 characters. When `bank_country_code` is `CI` or `BJ`: exactly 10 characters. When `bank_country_code` is `TG`: exactly 8 characters.",
+     "required_when": {
+      "field": "bank_country_code",
+      "values": [
+       "SN",
+       "CI",
+       "BJ",
+       "TG"
+      ]
+     }
+    },
+    {
+     "name": "first_name",
+     "label": "First Name",
+     "required": true
+    },
+    {
+     "name": "last_name",
+     "label": "Last Name",
+     "required": true
+    },
+    {
+     "name": "source_of_funds",
+     "label": "Source of funds",
+     "required": true,
+     "enum": [
+      "SALARY",
+      "BUSINESS_INCOME",
+      "SAVINGS",
+      "PENSION",
+      "INVESTMENT_INCOME",
+      "INHERITANCE",
+      "GIFT",
+      "LOAN",
+      "ASSET_SALE",
+      "LOTTERY_WINNINGS",
+      "GOVERNMENT",
+      "NGO",
+      "OTHER"
+     ]
+    },
+    {
+     "name": "payment_purpose",
+     "label": "Payment purpose",
+     "required": true,
+     "enum": [
+      "Family Maintenance",
+      "Payment of exported goods",
+      "Utility Bills",
+      "Repayment of Loans",
+      "Donations",
+      "Salary"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "ZAR_bank_account",
+   "currency": "ZAR",
+   "destination": "bank_account",
+   "title": "ZAR \u00b7 Send to a bank account",
+   "min_amount": 110.0,
+   "max_amount": 170000.0,
+   "fields": [
+    {
+     "name": "bank_country_code",
+     "label": "Recipient country",
+     "required": true,
+     "enum": [
+      "ZA"
+     ],
+     "help": "Always `ZA` for this corridor.",
+     "fixed": "ZA"
+    },
+    {
+     "name": "bank_code",
+     "label": "Bank name",
+     "required": true,
+     "help": "Use the bank's code from Grey's bank list for this corridor."
+    },
+    {
+     "name": "account_type",
+     "label": "Account type",
+     "required": true,
+     "enum": [
+      "S",
+      "C"
+     ]
+    },
+    {
+     "name": "account_number",
+     "label": "Account number",
+     "required": true,
+     "minLength": 7,
+     "maxLength": 20,
+     "help": "Digits only."
+    },
+    {
+     "name": "first_name",
+     "label": "First name",
+     "required": true,
+     "minLength": 2,
+     "maxLength": 50
+    },
+    {
+     "name": "last_name",
+     "label": "Last name",
+     "required": true,
+     "minLength": 2,
+     "maxLength": 50
+    },
+    {
+     "name": "phone_number",
+     "label": "Phone number",
+     "required": true,
+     "minLength": 12,
+     "maxLength": 12,
+     "help": "Starts with `+27`."
+    },
+    {
+     "name": "recipient_type",
+     "label": "Recipient type",
+     "required": true,
+     "enum": [
+      "individual"
+     ],
+     "help": "Always `individual` for this corridor.",
+     "fixed": "individual"
+    }
+   ]
+  }
+ ]
+}

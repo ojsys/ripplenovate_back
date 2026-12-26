@@ -346,3 +346,24 @@ def notify_shared_invoice_paid(payment):
         cta=("View invoice", _payer_link(share)),
         notify=False,
     )
+
+
+@_safe
+def notify_grey_inflow_needs_match(inflow):
+    """A deposit landed in Grey that couldn't be tied to an invoice for certain."""
+    recipients = _admin_emails()
+    if not recipients:
+        return
+    hint = inflow.match_note or "No open transfer matches it."
+    send_brand_email(
+        subject=f"Bank transfer received: {inflow.currency} {inflow.amount:,.2f}. Needs matching",
+        to=recipients,
+        heading="An incoming transfer needs matching",
+        paragraphs=[
+            f"{inflow.currency} {inflow.amount:,.2f} arrived in Grey from "
+            f"{inflow.sender_name or 'an unnamed sender'}.",
+            hint,
+            "Open Django admin → Incoming Grey transfers to match it to the invoice "
+            "it pays. The project moves to Paid once it's matched.",
+        ],
+    )

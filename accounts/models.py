@@ -130,6 +130,15 @@ class User(AbstractUser):
     bank_account_name = models.CharField(max_length=150, blank=True)
     # Paystack transfer recipient, reused across payouts for the same account.
     paystack_recipient_code = models.CharField(max_length=100, blank=True)
+    # Which rail pays this earner. Paystack for Nigerian bank accounts (the
+    # fields above); Grey for everyone else, with the account in the Grey
+    # corridor's own shape (`KES_mobile_money` + its beneficiary fields).
+    payout_rail = models.CharField(
+        max_length=12, default="paystack",
+        choices=[("paystack", "Paystack (Nigerian bank)"),
+                 ("grey", "Grey (international)")])
+    grey_corridor = models.CharField(max_length=60, blank=True)
+    grey_beneficiary = models.JSONField(default=dict, blank=True)
 
     # Whether this partner appears on the public leaderboard. Opt-out rather
     # than opt-in: being listed is part of delivering on a platform that sells
@@ -269,6 +278,9 @@ class User(AbstractUser):
     @property
     def has_payout_account(self):
         """Enough detail to actually send money — a bank code, not just a name."""
+        if self.payout_rail == "grey":
+            from payments import grey_corridors
+            return grey_corridors.is_complete(self.grey_corridor, self.grey_beneficiary)
         return bool(self.bank_code and self.bank_account_number and self.bank_account_name)
 
 

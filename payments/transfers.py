@@ -38,7 +38,37 @@ TRANSFER_NARRATION = "RIPPLENOVATE LAB Withdrawal"
 
 
 def transfers_enabled():
+    """Paystack transfers. Grey payouts have their own switch in the admin."""
     return bool(settings.PAYSTACK_TRANSFERS_ENABLED)
+
+
+def _grey():
+    from . import grey  # local: grey imports models, keep import order simple
+    return grey
+
+
+def _is_grey(withdrawal):
+    return withdrawal.provider == "grey"
+
+
+def sending_enabled(withdrawal):
+    """Whether approving this payout sends money, or only records it."""
+    if _is_grey(withdrawal):
+        return _grey().payouts_ready()
+    return transfers_enabled()
+
+
+def any_enabled():
+    return transfers_enabled() or _grey().payouts_ready()
+
+
+def provider_label(withdrawal):
+    return "Grey" if _is_grey(withdrawal) else "Paystack"
+
+
+def payout_errors():
+    """Every exception a payout provider raises for "that didn't go through"."""
+    return (PaystackError, _grey().GreyError)
 
 
 def _post(path, payload):
@@ -153,6 +183,8 @@ def send(withdrawal, actor=None):
     accept the request at all — a bad account, transfers disabled on the
     business, or an insufficient balance.
     """
+    if _is_grey(withdrawal):
+        return _grey().send_payout(withdrawal, actor=actor)
     if withdrawal.status in Withdrawal.FINAL_STATUSES:
         raise PaystackError(
             f"This payout is already {withdrawal.get_status_display().lower()}."
@@ -175,7 +207,9 @@ def send(withdrawal, actor=None):
 
 
 def verify(withdrawal):
-    """Re-read a transfer from Paystack — the answer wins over local state."""
+    """Re-read a transfer from its provider — the answer wins over local state."""
+    if _is_grey(withdrawal):
+        return _grey().verify_payout(withdrawal)
     if not (withdrawal.transfer_reference or withdrawal.transfer_code):
         raise PaystackError("This payout hasn't been sent through Paystack.")
     ref = withdrawal.transfer_reference or withdrawal.reference
@@ -250,6 +284,8 @@ def sync_all():
 
 def finalize(withdrawal, otp):
     """Complete a transfer that Paystack held for an OTP."""
+    if _is_grey(withdrawal):
+        raise _grey().GreyError("Grey payouts don't use an OTP.")
     if not withdrawal.transfer_code:
         raise PaystackError("This payout hasn't been sent through Paystack.")
     body = _post("/transfer/finalize_transfer", {

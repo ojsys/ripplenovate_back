@@ -146,8 +146,18 @@ class ChangeOrderSerializer(serializers.ModelSerializer):
     class Meta:
         model = ChangeOrder
         fields = ["id", "description", "amount_usd", "status", "status_label",
-                  "is_payable", "raised_by_name", "created_at", "paid_at"]
+                  "is_payable", "raised_by_name", "created_at", "paid_at",
+                  "payment_methods"]
         read_only_fields = fields
+
+    payment_methods = serializers.SerializerMethodField()
+
+    def get_payment_methods(self, obj):
+        """How the client can pay for this extra scope, card or bank transfer."""
+        if not obj.is_payable:
+            return []
+        from payments import gateways
+        return gateways.payment_methods(obj.project, change_order=obj)
 
     def get_raised_by_name(self, obj):
         if not obj.raised_by:

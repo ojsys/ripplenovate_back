@@ -20,6 +20,7 @@ urlpatterns = [
     path("payouts/account", views.payout_account),
     path("payouts/banks", views.payout_banks),
     path("payouts/resolve", views.resolve_account),
+    path("payouts/grey/corridors", views.grey_payout_corridors),
     path("projects/<int:pk>/refunds", views.project_refunds),
     path("refunds/<int:pk>/decide", views.decide_refund),
     path("refunds/queue", views.refund_queue),
@@ -29,4 +30,5 @@ urlpatterns = [
     path("withdrawals/<int:pk>/finalize", views.finalize_withdrawal),
     path("paystack/webhook", views.paystack_webhook),
     path("stripe/webhook", views.stripe_webhook),
+    path("grey/webhook", views.grey_webhook),
 ]
