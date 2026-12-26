@@ -16,11 +16,11 @@ from payments import transfers
 
 
 class Command(BaseCommand):
-    help = "Re-check in-flight and recently paid payouts with Paystack."
+    help = "Re-check in-flight and recently paid payouts with Paystack and Grey."
 
     def handle(self, *args, **options):
-        if not transfers.transfers_enabled():
-            self.stdout.write("Paystack transfers are off — nothing to sync.")
+        if not transfers.any_enabled():
+            self.stdout.write("Paystack transfers and Grey payouts are off — nothing to sync.")
             return
         checked, changed = transfers.sync_all()
         self.stdout.write(

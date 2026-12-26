@@ -18,7 +18,8 @@ from projects.access import can_access_project, can_pay
 from projects.models import Project
 
 from . import earnings as earnings_service
-from . import gateways, invoice_pdf, notifications, paystack, stripe_gateway, transfers
+from . import gateways, grey, grey_corridors, invoice_pdf, notifications, paystack
+from . import stripe_gateway, transfers
 from . import invoice_shares as share_service
 from . import refunds as refund_service
 from .models import Earning, InvoiceShare, Payment, Refund, Withdrawal
@@ -36,6 +37,17 @@ from .serializers import (
 
 logger = logging.getLogger("ripple")
 
+# What starting or confirming a charge can fail with, whichever rail it's on.
+GATEWAY_ERRORS = (paystack.PaystackError, stripe_gateway.StripeError, grey.GreyError)
+
+
+def _method_args(request):
+    """Which way the payer chose to pay. Absent means the card rail, as before."""
+    data = request.data if hasattr(request, "data") else {}
+    method = (data.get("method") or "").strip().lower() or None
+    currency = (data.get("currency") or "").strip().upper() or None
+    return {"method": method, "currency": currency}
+
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
@@ -51,10 +63,10 @@ def initialize_payment(request, pk):
             status=status.HTTP_400_BAD_REQUEST,
         )
     try:
-        result = gateways.initialize(project, request.user)
+        result = gateways.initialize(project, request.user, **_method_args(request))
     except gateways.UnsupportedCurrency as exc:
         return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-    except (paystack.PaystackError, stripe_gateway.StripeError) as exc:
+    except GATEWAY_ERRORS as exc:
         return Response({"detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
     return Response(result)
 
@@ -83,10 +95,11 @@ def initialize_change_order_payment(request, pk):
             {"detail": f"This change order is already {order.get_status_display().lower()}."},
             status=status.HTTP_400_BAD_REQUEST)
     try:
-        result = gateways.initialize(order.project, request.user, change_order=order)
+        result = gateways.initialize(order.project, request.user, change_order=order,
+                                     **_method_args(request))
     except gateways.UnsupportedCurrency as exc:
         return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-    except (paystack.PaystackError, stripe_gateway.StripeError) as exc:
+    except GATEWAY_ERRORS as exc:
         return Response({"detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
     return Response(result)
 
@@ -96,7 +109,7 @@ def initialize_change_order_payment(request, pk):
 def verify_payment(request, reference):
     try:
         payment = gateways.verify(reference)
-    except (paystack.PaystackError, stripe_gateway.StripeError) as exc:
+    except GATEWAY_ERRORS as exc:
         return Response({"detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
     return Response({
         "reference": payment.reference,
@@ -136,6 +149,7 @@ def invoice(request, pk):
         "is_paid": project.is_paid,
         "public_key": settings.PAYSTACK_PUBLIC_KEY,
         "paid_reference": latest.reference if latest else None,
+        "payment_methods": gateways.payment_methods(project),
     })
 
 
@@ -186,7 +200,7 @@ def earnings(request):
     sending = Withdrawal.objects.filter(status=Withdrawal.Status.PROCESSING)
     if not (user.role == user.Role.DELIVERY_LEAD or user.is_superuser):
         sending = sending.filter(user=user)
-    if transfers.transfers_enabled():
+    if transfers.any_enabled():
         transfers.reconcile(sending.select_related("user"))
     summary = earnings_service.summary(user)
     currency = settings.PAYSTACK_CURRENCY
@@ -199,6 +213,7 @@ def earnings(request):
         "has_custom_splits": earnings_service.has_custom_splits(user),
         "payout_account": _account_payload(user),
         "transfers_enabled": transfers.transfers_enabled(),
+        "grey_payouts_enabled": grey.payouts_ready(),
         "earnings": EarningSerializer(
             Earning.objects.filter(user=user).select_related("project"), many=True
         ).data,
@@ -215,12 +230,24 @@ def earnings(request):
     return Response(payload)
 
 
+def _grey_payouts_offered():
+    """Earners may pick Grey once an administrator has turned its payouts on."""
+    cfg = grey.config()
+    return cfg.enabled and cfg.payouts_enabled
+
+
 def _account_payload(user):
+    corridor = grey_corridors.get(user.grey_corridor)
     return {
+        "rail": user.payout_rail,
         "bank_name": user.bank_name,
         "bank_code": user.bank_code,
         "bank_account_number": user.bank_account_number,
         "bank_account_name": user.bank_account_name,
+        "grey_corridor": user.grey_corridor,
+        "grey_corridor_title": corridor["title"] if corridor else "",
+        "grey_beneficiary": user.grey_beneficiary or {},
+        "grey_available": _grey_payouts_offered(),
         "is_complete": user.has_payout_account,
     }
 
@@ -236,6 +263,9 @@ def payout_account(request):
         # most of what support needs.
         impersonation.forbid_while_impersonating(
             request, "Changing a payout account")
+        rail = (request.data.get("rail") or "paystack").strip().lower()
+        if rail == "grey":
+            return _save_grey_account(request)
         serializer = PayoutAccountSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
@@ -248,14 +278,49 @@ def payout_account(request):
         user.bank_code = data["bank_code"].strip()
         user.bank_account_number = data["bank_account_number"]
         user.bank_account_name = data["bank_account_name"].strip()
+        user.payout_rail = "paystack"
         if changed:
             # A new account needs a new Paystack recipient — never pay the old one.
             user.paystack_recipient_code = ""
         user.save(update_fields=[
             "bank_name", "bank_code", "bank_account_number", "bank_account_name",
-            "paystack_recipient_code",
+            "paystack_recipient_code", "payout_rail",
         ])
     return Response(_account_payload(request.user))
+
+
+def _save_grey_account(request):
+    """An earner's international payout account, in their Grey corridor's shape.
+
+    Grey has no way to look up an account holder's name the way Paystack does,
+    so the fields are checked against the corridor's own rules and saved as
+    given. Grey rejects the payout itself if the bank does.
+    """
+    if not _grey_payouts_offered():
+        return Response({"detail": "International payouts aren't available yet."},
+                        status=status.HTTP_400_BAD_REQUEST)
+    key = (request.data.get("grey_corridor") or "").strip()
+    try:
+        beneficiary = grey_corridors.validate(key, request.data.get("grey_beneficiary"))
+    except grey_corridors.BeneficiaryError as exc:
+        return Response({"detail": "Check the highlighted fields.", "errors": exc.errors},
+                        status=status.HTTP_400_BAD_REQUEST)
+    user = request.user
+    user.payout_rail = "grey"
+    user.grey_corridor = key
+    user.grey_beneficiary = beneficiary
+    user.save(update_fields=["payout_rail", "grey_corridor", "grey_beneficiary"])
+    return Response(_account_payload(user))
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def grey_payout_corridors(request):
+    """The countries and methods Grey can pay into, with each one's form fields."""
+    _require_earner_role(request.user)
+    if not _grey_payouts_offered():
+        return Response({"available": False, "corridors": []})
+    return Response({"available": True, "corridors": grey_corridors.all_corridors()})
 
 
 @api_view(["GET"])
@@ -343,7 +408,7 @@ def sync_withdrawal(request, pk):
     before = withdrawal.status
     try:
         transfers.verify(withdrawal)
-    except paystack.PaystackError as exc:
+    except transfers.payout_errors() as exc:
         return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
     if withdrawal.status != before and withdrawal.status != Withdrawal.Status.PROCESSING:
         notifications.notify_withdrawal_settled(withdrawal)
@@ -362,7 +427,7 @@ def finalize_withdrawal(request, pk):
     serializer.is_valid(raise_exception=True)
     try:
         transfers.finalize(withdrawal, serializer.validated_data["otp"])
-    except paystack.PaystackError as exc:
+    except transfers.payout_errors() as exc:
         return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
     if withdrawal.status != Withdrawal.Status.PROCESSING:
         notifications.notify_withdrawal_settled(withdrawal)
@@ -493,7 +558,7 @@ def _send_refund(refund, actor, manually=False):
         return refund_service.settle(refund, manually=True)
     try:
         raw = gateways.refund(payment, refund.amount_usd)
-    except (paystack.PaystackError, stripe_gateway.StripeError) as exc:
+    except GATEWAY_ERRORS as exc:
         return refund_service.mark_failed(refund, str(exc))
     return refund_service.settle(
         refund, gateway=payment.gateway,
@@ -540,6 +605,50 @@ def refund_queue(request):
         "reserve_balance_usd": str(refund_service.reserve_balance()),
         "reserve_percent": str(SiteSettings.load().reserve_percent),
     })
+
+
+@csrf_exempt
+def grey_webhook(request):
+    """Grey server-to-server events: deposits in, and payouts out.
+
+    Public URL, so the signature is the whole security model: HMAC-SHA256 of
+    the raw body with the webhook secret saved in Grey settings. Checked
+    before anything is parsed.
+    """
+    if request.method != "POST":
+        return HttpResponse(status=405)
+    if not grey.verify_signature(request.body,
+                                 request.headers.get("X-Webhook-Signature", "")):
+        logger.warning("Rejected a Grey webhook: bad or missing signature.")
+        return HttpResponse(status=401)
+    try:
+        event = json.loads(request.body.decode())
+    except (ValueError, UnicodeDecodeError):
+        return HttpResponse(status=400)
+
+    from django.core.cache import cache
+    delivery = request.headers.get("X-Webhook-Delivery-ID", "")
+    if delivery and not cache.add(f"ril:grey:delivery:{delivery}", 1, 60 * 60 * 24):
+        return HttpResponse(status=200)  # already handled this delivery
+
+    name = event.get("event_type") or request.headers.get("X-Webhook-Event", "")
+    try:
+        if name == "transaction.received":
+            grey.record_inflow(event)
+        elif name in ("transaction.created", "transaction.success", "transaction.failed"):
+            withdrawal = grey.handle_payout_event(event)
+            if withdrawal and withdrawal.status in (Withdrawal.Status.PAID,
+                                                    Withdrawal.Status.FAILED):
+                notifications.notify_withdrawal_settled(withdrawal)
+    except Exception as exc:  # noqa: BLE001
+        # Unlike Stripe, ask Grey to retry: a deposit that fails to record
+        # here has no other way back in. Forget the delivery id so the retry
+        # isn't skipped as a duplicate.
+        if delivery:
+            cache.delete(f"ril:grey:delivery:{delivery}")
+        logger.error("Grey event %s failed: %s", name, exc)
+        return HttpResponse(status=500)
+    return HttpResponse(status=200)
 
 
 @csrf_exempt
@@ -732,6 +841,7 @@ def public_invoice(request, token):
         "is_payable": project.stage == Project.Stage.QUOTED,
         "is_cancelled": project.stage == Project.Stage.CANCELLED,
         "paid_reference": paid.reference if paid else None,
+        "payment_methods": gateways.payment_methods(project),
     })
 
 
@@ -759,10 +869,10 @@ def public_initialize_payment(request, token):
              else "This invoice isn't open for payment."},
             status=status.HTTP_400_BAD_REQUEST)
     try:
-        result = gateways.initialize(project, None, share=item)
+        result = gateways.initialize(project, None, share=item, **_method_args(request))
     except gateways.UnsupportedCurrency as exc:
         return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-    except (paystack.PaystackError, stripe_gateway.StripeError) as exc:
+    except GATEWAY_ERRORS as exc:
         return Response({"detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
     return Response(result)
 
@@ -781,6 +891,6 @@ def public_verify_payment(request, token, reference):
                         status=status.HTTP_404_NOT_FOUND)
     try:
         payment = gateways.verify(reference)
-    except (paystack.PaystackError, stripe_gateway.StripeError) as exc:
+    except GATEWAY_ERRORS as exc:
         return Response({"detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
     return Response({"reference": payment.reference, "status": payment.status})

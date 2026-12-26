@@ -24,12 +24,13 @@ import logging
 
 from django.conf import settings
 
-from . import paystack, stripe_gateway
+from . import grey, paystack, stripe_gateway
 
 logger = logging.getLogger("ripple")
 
 PAYSTACK = "paystack"
 STRIPE = stripe_gateway.NAME
+GREY = grey.NAME
 
 # What each rail can collect. Paystack's list is the account-dependent set the
 # platform actually uses; Stripe's is in its own module.
@@ -92,7 +93,42 @@ def module_for(name):
     return stripe_gateway if name == STRIPE else paystack
 
 
-def initialize(project, user, change_order=None, share=None):
+def payment_methods(project, change_order=None):
+    """What the payer can choose between on this invoice.
+
+    The card rail is whichever `choose()` picks for the buyer's currency
+    (Paystack locally). International bank transfer through Grey is offered
+    next to it when an administrator has switched it on, because Paystack
+    can't charge most foreign cards. The payer is the one who knows which
+    of those they need.
+    """
+    methods = []
+    try:
+        card = choose(currency_for(project))
+    except UnsupportedCurrency:
+        card = None
+    if card:
+        methods.append({
+            "id": "card",
+            "gateway": card,
+            "label": "Card or local bank (Paystack)" if card == PAYSTACK else "Card (Stripe)",
+            "fee_percent": settings.PAYSTACK_FEE_PERCENT if card == PAYSTACK else None,
+        })
+    cfg = grey.config()
+    if cfg.collections_ready:
+        pending = grey.pending_transfer(project, change_order)
+        methods.append({
+            "id": GREY,
+            "gateway": GREY,
+            "label": "International bank transfer (USD, GBP, EUR)",
+            "currencies": grey.collection_currencies(cfg),
+            "fee_percent": str(cfg.collection_fee_percent),
+            "pending": grey.instructions_payload(pending) if pending else None,
+        })
+    return methods
+
+
+def initialize(project, user, change_order=None, share=None, method=None, currency=None):
     """Start a payment on whichever rail suits this buyer.
 
     The one function the views call. Both rails answer with the same shape, so
@@ -103,6 +139,11 @@ def initialize(project, user, change_order=None, share=None):
     emailed invoice link, so the receipt goes to the address it was sent to and
     a hosted checkout returns them to that public page, not the project.
     """
+    if method == GREY:
+        # The payer asked for a bank transfer. Never a silent fallback to
+        # card, because they've told us card doesn't work for them.
+        return grey.initialize(project, user, change_order=change_order,
+                               share=share, currency=currency)
     currency = currency_for(project)
     name = choose(currency)
     if name == STRIPE:
@@ -127,6 +168,8 @@ def verify(reference):
     payment = Payment.objects.filter(reference=reference).first()
     if payment and payment.gateway == STRIPE:
         return stripe_gateway.verify(reference)
+    if payment and payment.gateway == GREY:
+        return grey.verify(reference)
     return paystack.verify(reference)
 
 
@@ -138,6 +181,10 @@ def refund(payment, amount_usd):
 
 
 def refunds_enabled(payment):
+    # Grey can't reverse an inbound wire. A refund on one is recorded and
+    # returned by hand, the same as with transfers switched off.
+    if payment.gateway == GREY:
+        return False
     if payment.gateway == STRIPE:
         return stripe_gateway.enabled()
     return paystack.refunds_enabled()

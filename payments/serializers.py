@@ -38,10 +38,19 @@ class WithdrawalSerializer(serializers.ModelSerializer):
             "usd_to_ngn_rate", "bank_name", "bank_account_name", "masked_account",
             "status", "status_label", "note", "processed_at", "created_at",
             "user_name", "user_role", "transfer_reference", "failure_reason",
+            "provider", "destination_currency", "destination_amount", "provider_fee",
+            "sends_automatically",
         ]
+
+    sends_automatically = serializers.SerializerMethodField()
 
     def get_user_name(self, obj):
         return obj.user.full_name or obj.user.email
+
+    def get_sends_automatically(self, obj):
+        """Whether approving this one moves money, or only records it."""
+        from . import transfers
+        return transfers.sending_enabled(obj)
 
 
 class WithdrawalCreateSerializer(serializers.Serializer):

@@ -179,5 +179,17 @@ PAYSTACK_REFUNDS_ENABLED = env("PAYSTACK_REFUNDS_ENABLED", default=True)
 STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY", default="")
 STRIPE_PUBLIC_KEY = env("STRIPE_PUBLIC_KEY", default="")
 STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET", default="")
+# Grey — international collections (bank transfer) and payouts outside
+# Paystack's reach. The keys are normally entered by an administrator under
+# Django admin -> Grey settings and stored encrypted; these are only the
+# fallback for a deploy that hasn't saved any there yet.
+GREY_PUBLIC_KEY = env("GREY_PUBLIC_KEY", default="")
+GREY_SECRET_KEY = env("GREY_SECRET_KEY", default="")
+GREY_WEBHOOK_SECRET = env("GREY_WEBHOOK_SECRET", default="")
+GREY_ENVIRONMENT = env("GREY_ENVIRONMENT", default="sandbox")
+# Key that encrypts provider secrets saved in the database. Falls back to a key
+# derived from SECRET_KEY; set it explicitly so rotating SECRET_KEY doesn't
+# make saved API keys unreadable.
+PROVIDER_CONFIG_KEY = env("PROVIDER_CONFIG_KEY", default="")
 USD_TO_NGN_RATE = env("USD_TO_NGN_RATE")
 PAYSTACK_FEE_PERCENT = env("PAYSTACK_FEE_PERCENT")

@@ -1,0 +1,7 @@
+{% extends "admin/change_form.html" %}
+{% block submit_buttons_bottom %}
+{{ block.super }}
+<div class="submit-row" style="margin-top:0">
+  <input type="submit" value="Save and test connection" name="_test_connection">
+</div>
+{% endblock %}

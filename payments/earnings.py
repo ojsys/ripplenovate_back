@@ -298,6 +298,9 @@ def request_withdrawal(user, amount_usd):
     if amount > available:
         raise WithdrawalError(f"You can withdraw up to ${available} right now.")
 
+    if user.payout_rail == "grey":
+        return _grey_withdrawal(user, amount)
+
     currency, amount_subunit = charge_amount(amount)
     return Withdrawal.objects.create(
         user=user,
@@ -310,6 +313,35 @@ def request_withdrawal(user, amount_usd):
         bank_code=user.bank_code,
         bank_account_number=user.bank_account_number,
         bank_account_name=user.bank_account_name,
+        status=Withdrawal.Status.REQUESTED,
+    )
+
+
+def _grey_withdrawal(user, amount):
+    """A payout to an account outside Paystack's reach, through Grey.
+
+    Requested and held in USD. Grey converts at the moment it's sent, and the
+    amount the earner actually receives is recorded from Grey's answer then.
+    Quoting a local amount now would only be a promise the rate can break.
+    """
+    from . import grey_corridors
+
+    corridor = grey_corridors.get(user.grey_corridor)
+    beneficiary = grey_corridors.validate(user.grey_corridor, user.grey_beneficiary)
+    return Withdrawal.objects.create(
+        user=user,
+        reference=_reference(),
+        amount_usd=amount,
+        currency="USD",
+        amount_subunit=int((amount * 100).to_integral_value()),
+        provider="grey",
+        payout_corridor=corridor["key"],
+        beneficiary=beneficiary,
+        destination_currency=corridor["currency"],
+        bank_name=(beneficiary.get("bank_name") or corridor["title"])[:120],
+        bank_code=beneficiary.get("bank_code", "")[:20],
+        bank_account_number=grey_corridors.account_identifier(beneficiary)[-34:],
+        bank_account_name=grey_corridors.holder_name(beneficiary)[:150],
         status=Withdrawal.Status.REQUESTED,
     )
 
@@ -329,7 +361,8 @@ def settle(withdrawal, status, actor, note="", manual=False):
     would have no way to ever be paid).
     """
     from . import transfers  # local import: keeps this module free of HTTP concerns
-    from .paystack import PaystackError
+
+    PayoutError = transfers.payout_errors()
 
     if withdrawal.user_id == actor.id and not actor.is_superuser:
         raise WithdrawalError(
@@ -347,8 +380,8 @@ def settle(withdrawal, status, actor, note="", manual=False):
         # already on its way that's paying them twice — once to the bank, once
         # back into the account they can withdraw from again.
         raise WithdrawalError(
-            "This payout is already on its way through Paystack, so it can't be "
-            "rejected. Check its status — if the transfer fails, the amount "
+            f"This payout is already on its way through {transfers.provider_label(withdrawal)}, "
+            "so it can't be rejected. Check its status — if the transfer fails, the amount "
             "returns to their balance on its own."
         )
     if in_flight and status == Withdrawal.Status.PAID and not manual:
@@ -356,16 +389,16 @@ def settle(withdrawal, status, actor, note="", manual=False):
         # it landed. Sending a second transfer would be the wrong answer.
         try:
             transfers.verify(withdrawal)
-        except PaystackError as exc:
+        except PayoutError as exc:
             raise WithdrawalError(str(exc))
         return withdrawal
 
     sending = (status == Withdrawal.Status.PAID and not manual
-               and transfers.transfers_enabled())
+               and transfers.sending_enabled(withdrawal))
     if sending:
         try:
             transfers.send(withdrawal, actor=actor)
-        except PaystackError as exc:
+        except PayoutError as exc:
             # Nothing moved — leave the request where it was so it can be retried.
             raise WithdrawalError(str(exc))
         if note:
