@@ -188,6 +188,19 @@ class AdminTests(TestCase):
         self.assertTrue(row.last_check_ok)
         self.assertIn("USD 1,250.50", row.last_check_message)
 
+    def test_status_says_why_bank_transfer_is_hidden(self):
+        self.post(secret_key=SECRET_KEY, collections_enabled="on")
+        page = self.client.get(self.url()).content.decode()
+        self.assertIn("Bank transfer on invoices: hidden", page)
+        self.assertIn("add an active receiving account", page)
+        self.assertIn("save a webhook secret", page)
+
+    def test_status_says_live_when_complete(self):
+        configure()
+        page = self.client.get(self.url()).content.decode()
+        self.assertIn("Bank transfer on invoices: live", page)
+        self.assertIn("Payouts outside Nigeria: live", page)
+
     def test_staff_who_are_not_superusers_cannot_see_it(self):
         staff = User.objects.create_user("staff@ril.team", "x", is_staff=True)
         self.client.force_login(staff)

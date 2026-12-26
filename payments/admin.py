@@ -242,9 +242,10 @@ class GreySettingsAdmin(_SuperuserOnly, admin.ModelAdmin):
     form = GreySettingsForm
     inlines = [GreyReceivingAccountInline]
     change_form_template = "admin/payments/greysettings/change_form.html"
-    readonly_fields = ("saved_secret_key", "saved_webhook_secret", "webhook_url",
-                       "connection_status", "updated_at")
+    readonly_fields = ("live_status", "saved_secret_key", "saved_webhook_secret",
+                       "webhook_url", "connection_status", "updated_at")
     fieldsets = (
+        ("What clients and experts see right now", {"fields": ("live_status",)}),
         ("Connection", {
             "fields": ("enabled", "environment", "public_key",
                        "saved_secret_key", "secret_key", "clear_secret_key",
@@ -285,6 +286,35 @@ class GreySettingsAdmin(_SuperuserOnly, admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+    @admin.display(description="Status")
+    def live_status(self, obj):
+        """Whether each Grey feature is live on the site, and if not, why.
+
+        Reads the same config() the invoice and payout screens use. A missing
+        piece otherwise just hides the option with no explanation.
+        """
+        cfg = grey.config()
+        collect_missing = [label for ok, label in (
+            (cfg.enabled, "tick 'Grey enabled'"),
+            (cfg.collections_enabled, "tick 'Offer international bank transfer on invoices'"),
+            (bool(cfg.accounts), "add an active receiving account (bottom of this page)"),
+            (bool(cfg.webhook_secret), "save a webhook secret ('Generate a new webhook secret')"),
+        ) if not ok]
+        payout_missing = [label for ok, label in (
+            (cfg.enabled, "tick 'Grey enabled'"),
+            (bool(cfg.secret_key), "save the secret key"),
+            (cfg.payouts_enabled, "tick 'Send payouts through Grey'"),
+        ) if not ok]
+
+        def line(name, missing):
+            if not missing:
+                return format_html('<div><b style="color:#15803d">✓ {}: live</b></div>', name)
+            return format_html('<div><b style="color:#b91c1c">✗ {}: hidden</b>. To turn it on: {}</div>',
+                               name, "; ".join(missing))
+
+        return format_html("{}{}", line("Bank transfer on invoices", collect_missing),
+                           line("Payouts outside Nigeria", payout_missing))
 
     @admin.display(description="Saved secret key")
     def saved_secret_key(self, obj):
